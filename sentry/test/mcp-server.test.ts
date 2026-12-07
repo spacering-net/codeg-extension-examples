@@ -137,6 +137,15 @@ describe("sentry mcp server", () => {
                 "https://sentry.example/organizations/acme/issues/4711/",
               project: { slug: "web" },
             },
+            // A direct hit from another project: not served.
+            {
+              id: "99",
+              shortId: "OPS-1",
+              title: "Secret ops error",
+              count: "1",
+              userCount: 1,
+              project: { slug: "ops" },
+            },
           ]),
           { status: 200, headers: { "Content-Type": "application/json" } }
         )
@@ -194,6 +203,21 @@ describe("sentry mcp server", () => {
     })
     expect(notBound?.result).toMatchObject({ isError: true })
 
+    // Without the hook's project, the projects of the bindings are served.
+    const fromBindings = createMcpServer({
+      ...ENV,
+      project: undefined,
+      bindings: "/work/web = web\n/work/api = api",
+    })
+    await initialize(fromBindings)
+    const otherProject = await fromBindings.handleMessage({
+      jsonrpc: "2.0",
+      id: 9,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: { project: "ops" } },
+    })
+    expect(otherProject?.result).toMatchObject({ isError: true })
+
     // Arguments outside the input schema are refused before any request.
     const badLimit = await server.handleMessage({
       jsonrpc: "2.0",
@@ -209,6 +233,20 @@ describe("sentry mcp server", () => {
       params: { name: "list-issues", arguments: { project: "other" } },
     })
     expect(unknownArgument?.result).toMatchObject({ isError: true })
+    const inherited = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 10,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: { constructor: "x" } },
+    })
+    expect(inherited?.result).toMatchObject({ isError: true })
+    const nullArguments = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 11,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: null },
+    })
+    expect(nullArguments?.error?.code).toBe(-32602)
     const notAnObject = await server.handleMessage({
       jsonrpc: "2.0",
       id: 8,

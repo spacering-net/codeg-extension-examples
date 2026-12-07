@@ -120,7 +120,8 @@
         "env": {
           "SENTRY_AUTH_TOKEN": "${setting:token}",
           "SENTRY_BASE_URL": "${setting:baseUrl}",
-          "SENTRY_ORG": "${setting:org}"
+          "SENTRY_ORG": "${setting:org}",
+          "SENTRY_PROJECT_BINDINGS": "${setting:projectBindings}"
         },
         "agents": "all"
       }

@@ -134,7 +134,12 @@ describe("command-guard", () => {
     // An unknown input shape: its texts are matched.
     const unknownShape = await host.runHook("permission.request", {
       ...shellRequest("ignored"),
-      toolCall: { kind: "other", rawInput: { run: { line: "rm -rf /" } } },
+      toolCall: {
+        kind: "other",
+        rawInput: {
+          a: { b: { c: { d: { e: { f: { line: "rm -rf /" } } } } } },
+        },
+      },
     })
     expect(unknownShape?.decision).toBe("reject_once")
   })

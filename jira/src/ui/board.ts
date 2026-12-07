@@ -373,6 +373,7 @@ class Board {
       await this.client.request("dispatched", {
         conversationId: created.id,
         key,
+        site: prompt.site,
       })
       const sent = await this.client.call("conversations/sendPrompt", {
         id: created.id,

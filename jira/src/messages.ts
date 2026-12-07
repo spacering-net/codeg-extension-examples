@@ -21,6 +21,7 @@ export interface Messages {
   draft: (key: string, summary: string) => string
   // The board.
   noTransition: (key: string, status: string) => string
+  siteChanged: string
 }
 
 const en: Messages = {
@@ -45,6 +46,8 @@ const en: Messages = {
   draft: (key, summary) => `Continue the work on ${key} (${summary}).`,
   noTransition: (key, status) =>
     `No transition of ${key} leads to "${status}" from its current status.`,
+  siteChanged:
+    "The Jira site changed in the settings; the reply will not be commented back. Send the issue again.",
 }
 
 const zhCN: Messages = {
@@ -69,6 +72,8 @@ const zhCN: Messages = {
   draft: (key, summary) => `继续处理 ${key}（${summary}）。`,
   noTransition: (key, status) =>
     `${key} 从当前状态没有可以转到「${status}」的流转。`,
+  siteChanged:
+    "设置里的 Jira 站点变了，回复不会评论回去；请重新派发这个 issue。",
 }
 
 /** The texts for Codeg's interface language (`zh-CN`, …). */

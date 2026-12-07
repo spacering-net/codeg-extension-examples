@@ -288,7 +288,16 @@ describe("jira", () => {
     await host.requestPanel("board", "dispatched", {
       conversationId: "c1",
       key: "PROJ-7",
+      site: "https://acme.atlassian.net",
     })
+    // A prompt made for another site is not recorded.
+    await expect(
+      host.requestPanel("board", "dispatched", {
+        conversationId: "c2",
+        key: "PROJ-7",
+        site: "https://other.atlassian.net",
+      })
+    ).rejects.toThrow()
     await turn("c1")
     await turn("c2")
 

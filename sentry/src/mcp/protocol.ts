@@ -25,11 +25,14 @@
 // Configuration comes from the environment Codeg sets for the server:
 // `SENTRY_AUTH_TOKEN`, `SENTRY_BASE_URL`, `SENTRY_ORG` (from the extension's
 // settings, see the manifest) and `SENTRY_PROJECT` (the bound project, set
-// by the extension's `session.open.before` hook). Without `SENTRY_PROJECT`
-// the tools answer an error: Codeg starts declared servers enabled, so a
-// failed hook must not leave the whole organization readable. The tools
-// only read the bound project, and refuse issues of other projects.
+// by the extension's `session.open.before` hook), and
+// `SENTRY_PROJECT_BINDINGS` (the `projectBindings` setting). The tools read
+// only the bound project (or, without `SENTRY_PROJECT`, the projects of the
+// bindings) and refuse issues of other projects; with no binding at all they
+// answer an error. Codeg starts declared servers enabled, so a failed hook
+// must not leave the whole organization readable.
 
+import { boundProjects, parseBindings } from "../bindings.js"
 import { SentryClient, normalizeBaseUrl, type SentryConfig } from "../sentry.js"
 
 /** The protocol versions this server speaks, newest first. */
@@ -65,8 +68,10 @@ export interface ServerEnv {
   token?: string
   baseUrl?: string
   org?: string
-  /** The default project of `list-issues`. */
+  /** The workspace's bound project (set by the extension's hook). */
   project?: string
+  /** The `projectBindings` setting (`<folder path> = <project slug>` lines). */
+  bindings?: string
 }
 
 export function envFromProcess(
@@ -81,6 +86,7 @@ export function envFromProcess(
     baseUrl: value("SENTRY_BASE_URL"),
     org: value("SENTRY_ORG"),
     project: value("SENTRY_PROJECT"),
+    bindings: value("SENTRY_PROJECT_BINDINGS"),
   }
 }
 
@@ -99,6 +105,11 @@ export const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
+        project: {
+          type: "string",
+          description:
+            "A project slug, only needed when several projects are bound; it must be one of them.",
+        },
         query: {
           type: "string",
           description:
@@ -207,7 +218,10 @@ export function checkArguments(name: string, args: Json): string | undefined {
     { type: string; minimum?: number; maximum?: number } | undefined
   >
   for (const [key, value] of Object.entries(args)) {
-    const property = properties[key]
+    // Own properties only: `constructor` and the like are not arguments.
+    const property = Object.hasOwn(properties, key)
+      ? properties[key]
+      : undefined
     if (property === undefined) return `unknown argument \`${key}\``
     if (property.type === "string" && typeof value !== "string") {
       return `\`${key}\` must be a string`
@@ -271,45 +285,70 @@ export function createMcpServer(env: ServerEnv): McpServer {
         "Sentry is not configured: set the organization slug and auth token in the Codeg extension's settings."
       )
     }
-    // Codeg's extension sets SENTRY_PROJECT only for sessions in a bound
-    // workspace; without it this server serves nothing.
-    const project = env.project
-    if (project === undefined) {
+    // The projects this server may read: the workspace's bound project
+    // when the hook set it, otherwise the bound projects of the settings.
+    // None: it serves nothing (Codeg starts declared servers enabled, so a
+    // failed hook must not leave the organization readable).
+    const bound = boundProjects(parseBindings(env.bindings ?? "").bindings)
+    const scope =
+      env.project !== undefined
+        ? bound.length === 0 || bound.includes(env.project)
+          ? [env.project]
+          : []
+        : bound
+    if (scope.length === 0) {
       return toolError(
         "No Sentry project is bound to this workspace (the Codeg extension's projectBindings setting)."
       )
     }
+    const inScope = (project: string) => scope.includes(project)
     const client = new SentryClient(current)
-    /** The issue, when it belongs to the bound project. */
-    const boundIssue = async (issueId: string) => {
+    /** The issue, when it belongs to a project in scope. */
+    const scopedIssue = async (issueId: string) => {
       const issue = await client.getIssue(issueId)
-      return issue.project === project ? issue : undefined
+      return inScope(issue.project) ? issue : undefined
     }
-    const otherProject = (issueId: string) =>
-      toolError(`Issue ${issueId} does not belong to the project "${project}".`)
+    const outOfScope = (issueId: string) =>
+      toolError(
+        `Issue ${issueId} does not belong to the bound project(s) ${scope.join(", ")}.`
+      )
     try {
       switch (name) {
         case "list-issues": {
+          const asked = optionalString(args, "project")
+          if (asked !== undefined && !inScope(asked)) {
+            return toolError(
+              `"${asked}" is not a bound project; use one of ${scope.join(", ")}.`
+            )
+          }
+          const projects = asked === undefined ? scope : [asked]
           const limit = typeof args.limit === "number" ? args.limit : 25
           const { issues, hits } = await client.listIssues({
-            projects: [project],
+            projects,
             query: optionalString(args, "query") ?? "is:unresolved",
             statsPeriod: optionalString(args, "statsPeriod") ?? "14d",
             sort: "date",
             limit,
           })
-          return toolResult({ project, total: hits ?? issues.length, issues })
+          // Sentry may answer a direct hit (an issue id or short id in the
+          // query) from any project: keep only the projects asked for.
+          const kept = issues.filter((issue) =>
+            projects.includes(issue.project)
+          )
+          const total =
+            kept.length === issues.length ? (hits ?? kept.length) : kept.length
+          return toolResult({ projects, total, issues: kept })
         }
         case "get-issue": {
           const issueId = optionalString(args, "issueId") ?? ""
-          const issue = await boundIssue(issueId)
-          if (issue === undefined) return otherProject(issueId)
+          const issue = await scopedIssue(issueId)
+          if (issue === undefined) return outOfScope(issueId)
           return toolResult({ issue })
         }
         case "get-event": {
           const issueId = optionalString(args, "issueId") ?? ""
-          if ((await boundIssue(issueId)) === undefined) {
-            return otherProject(issueId)
+          if ((await scopedIssue(issueId)) === undefined) {
+            return outOfScope(issueId)
           }
           const eventId = optionalString(args, "eventId") ?? "latest"
           return toolResult({ event: await client.getEvent(issueId, eventId) })
@@ -340,7 +379,7 @@ export function createMcpServer(env: ServerEnv): McpServer {
         serverInfo: SERVER_INFO,
         instructions:
           env.project === undefined
-            ? "No Sentry project is bound to this workspace; the tools answer nothing here."
+            ? "Sentry tools for the production errors of the projects bound in Codeg."
             : `Sentry tools for the production errors of the project "${env.project}", which this workspace is bound to.`,
       })
     }
@@ -361,7 +400,7 @@ export function createMcpServer(env: ServerEnv): McpServer {
         return fail(id, RpcError.InvalidParams, `Unknown tool: ${String(name)}`)
       }
       const given = isObject(params) ? params.arguments : undefined
-      if (given !== undefined && given !== null && !isObject(given)) {
+      if (given !== undefined && !isObject(given)) {
         return fail(id, RpcError.InvalidParams, "`arguments` must be an object")
       }
       return ok(id, await callTool(name, isObject(given) ? given : {}))

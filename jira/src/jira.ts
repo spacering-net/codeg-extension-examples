@@ -89,7 +89,7 @@ function describeErrorBody(body: unknown): string {
       if (typeof message === "string") parts.push(`${key}: ${message}`)
     }
   }
-  return parts.join("; ").slice(0, 500)
+  return parts.join("; ")
 }
 
 /** Lets the process exit while the timer runs (Node's `unref`). */
@@ -197,7 +197,8 @@ export class JiraClient {
       }
     }
     if (!response.ok) {
-      const detail = this.redact(describeErrorBody(parsed))
+      // Redacted first, then cut: a cut must not leave part of a secret.
+      const detail = this.redact(describeErrorBody(parsed)).slice(0, 500)
       throw new JiraError(
         response.status,
         `Jira answered ${response.status}${detail === "" ? "" : `: ${detail}`}`

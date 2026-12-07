@@ -86,6 +86,8 @@ export interface BoardData {
 /** What the board's `dispatch-prompt` request answers. */
 export interface DispatchPrompt {
   key: string
+  /** The Jira site the issue was read from; `dispatched` must name it. */
+  site: string
   title: string
   text: string
 }
@@ -574,7 +576,7 @@ function activateJira(codeg: Codeg): void {
     },
 
     "dispatch-prompt": async (input, { signal }): Promise<DispatchPrompt> => {
-      const { client: jira } = configured()
+      const { config: current, client: jira } = configured()
       const key = stringInput(input, "key")
       if (!isIssueKey(key)) {
         throw new CodegError(
@@ -586,6 +588,7 @@ function activateJira(codeg: Codeg): void {
         const issue = await jira.getIssue(key, signal)
         return {
           key,
+          site: current.siteUrl,
           title: cut(`${key} ${issue.summary}`, 120),
           text: dispatchText(issue),
         }
@@ -600,15 +603,22 @@ function activateJira(codeg: Codeg): void {
       const { config: current } = configured()
       const conversationId = stringInput(input, "conversationId")
       const key = stringInput(input, "key")
+      const site = stringInput(input, "site")
       if (
         conversationId === undefined ||
         conversationId === "" ||
-        !isIssueKey(key)
+        !isIssueKey(key) ||
+        site === undefined
       ) {
         throw new CodegError(
           ErrorCode.InvalidParams,
-          "`conversationId` and `key` are required"
+          "`conversationId`, `key` and `site` are required"
         )
+      }
+      // The settings changed since the prompt was made: the key may name
+      // another issue on the new site, so nothing is recorded.
+      if (site !== current.siteUrl) {
+        throw new CodegError(ErrorCode.Conflict, m.siteChanged)
       }
       const record: DispatchRecord = {
         issue: key,

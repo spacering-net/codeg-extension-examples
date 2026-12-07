@@ -151,56 +151,72 @@ export function commandsOfArgv(argv: readonly string[]): string[] {
   const commands = [argv.join(" ")]
   const shell = argv[0]
   if (shell !== undefined && SHELLS.has(baseName(shell))) {
-    commands.push(...argv.slice(1))
+    for (const argument of argv.slice(1)) commands.push(argument)
   }
   return commands
 }
 
 /**
- * Every text in a value (any depth up to 5): strings as they are, string
- * arrays as argv. Used when a call that may run a command has no command
- * field, so an unknown input shape is still matched.
+ * Every text in a value, at any depth: strings as they are, string arrays as
+ * argv. Used when a call that may run a command has no command field, so an
+ * unknown input shape is still matched. Iterative: deep input cannot
+ * overflow the stack.
  */
-function texts(value: unknown, out: string[], depth: number): void {
-  if (depth > 4) return
-  if (typeof value === "string") {
-    out.push(value)
-    return
-  }
-  if (isStringArray(value)) {
-    out.push(...commandsOfArgv(value))
-    return
-  }
-  if (value === null || typeof value !== "object") return
-  for (const entry of Array.isArray(value) ? value : Object.values(value)) {
-    texts(entry, out, depth + 1)
+function texts(value: unknown, out: string[]): void {
+  const stack: unknown[] = [value]
+  while (stack.length > 0) {
+    const current = stack.pop()
+    if (typeof current === "string") {
+      out.push(current)
+      continue
+    }
+    if (isStringArray(current)) {
+      for (const command of commandsOfArgv(current)) out.push(command)
+      continue
+    }
+    if (current === null || typeof current !== "object") continue
+    for (const entry of Array.isArray(current)
+      ? current
+      : Object.values(current)) {
+      stack.push(entry)
+    }
   }
 }
 
-function collect(value: unknown, out: string[], depth: number): void {
-  if (depth > 4 || value === null || typeof value !== "object") return
-  if (Array.isArray(value)) {
-    for (const entry of value) collect(entry, out, depth + 1)
-    return
-  }
-  const record = value as Record<string, unknown>
-  for (const [key, entry] of Object.entries(record)) {
-    if (COMMAND_KEYS.has(key)) {
-      if (typeof entry === "string") {
-        const args = record.args
-        out.push(entry)
-        // `{command: "rm", args: ["-rf", "/"]}`
-        if (isStringArray(args) && args.length > 0) {
-          out.push(...commandsOfArgv([entry, ...args]))
-        }
-        continue
-      }
-      if (isStringArray(entry)) {
-        out.push(...commandsOfArgv(entry))
-        continue
-      }
+/**
+ * The command fields of a value, at any depth (`command`, `cmd`, …; a
+ * string, an argv, or `{command, args}`). Iterative, like `texts`.
+ */
+function collect(value: unknown, out: string[]): void {
+  const stack: unknown[] = [value]
+  while (stack.length > 0) {
+    const current = stack.pop()
+    if (current === null || typeof current !== "object") continue
+    if (Array.isArray(current)) {
+      for (const entry of current) stack.push(entry)
+      continue
     }
-    collect(entry, out, depth + 1)
+    const record = current as Record<string, unknown>
+    for (const [key, entry] of Object.entries(record)) {
+      if (COMMAND_KEYS.has(key)) {
+        if (typeof entry === "string") {
+          out.push(entry)
+          // `{command: "rm", args: ["-rf", "/"]}`
+          const args = record.args
+          if (isStringArray(args) && args.length > 0) {
+            for (const command of commandsOfArgv([entry, ...args])) {
+              out.push(command)
+            }
+          }
+          continue
+        }
+        if (isStringArray(entry)) {
+          for (const command of commandsOfArgv(entry)) out.push(command)
+          continue
+        }
+      }
+      stack.push(entry)
+    }
   }
 }
 
@@ -217,12 +233,13 @@ export function commandsOfToolCall(toolCall: PermissionToolCall): string[] {
   const commands: string[] = []
   const raw = toolCall.rawInput
   if (typeof raw === "string") commands.push(raw)
-  else if (isStringArray(raw)) commands.push(...commandsOfArgv(raw))
-  else collect(raw, commands, 0)
+  else if (isStringArray(raw)) {
+    for (const command of commandsOfArgv(raw)) commands.push(command)
+  } else collect(raw, commands)
   const fromRawInput = commands.length
   const kind = toolCall.kind ?? ""
   if (!NON_COMMAND_KINDS.has(kind)) {
-    if (fromRawInput === 0) texts(raw, commands, 0)
+    if (fromRawInput === 0) texts(raw, commands)
     const title = toolCall.title ?? ""
     if (title !== "") {
       commands.push(title)
