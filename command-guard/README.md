@@ -29,9 +29,9 @@ What is matched:
   (`command`, `cmd`, `script`…, at any depth; an argv such as
   `["bash", "-lc", "…"]` is matched as a whole and by its script), the raw
   input itself when it is text, and the title of any call that may run a
-  command (with backticks removed). When such a call has no command field,
-  its raw input's JSON is matched too, so an unfamiliar agent is still
-  checked.
+  command (with backticks removed). For such a call every text of its raw
+  input is matched too, whatever its key, so an unfamiliar agent is still
+  checked (its description text can trigger a rule as well).
 - terminals Codeg opens: the command with its arguments, and a shell's `-c`
   script.
 

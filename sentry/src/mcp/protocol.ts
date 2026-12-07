@@ -27,7 +27,8 @@
 // settings, see the manifest) and `SENTRY_PROJECT` (the bound project, set
 // by the extension's `session.open.before` hook for bound workspaces only;
 // it reaches the server through the hook's MCP env, CCR X1-1), and
-// `SENTRY_PROJECT_BINDINGS` (the `projectBindings` setting, a cross-check).
+// `SENTRY_PROJECT_BINDINGS` (the `projectBindings` setting: the project must
+// still be bound there, so clearing a binding takes effect at once).
 // The tools read only that project and refuse issues of other projects;
 // without it they answer an error. Codeg starts declared servers enabled,
 // so a failed hook must not leave any project readable.
@@ -292,8 +293,7 @@ export function createMcpServer(env: ServerEnv): McpServer {
     // failed hook must not expose any project to an unbound workspace.
     const bound = boundProjects(parseBindings(env.bindings ?? "").bindings)
     const scope =
-      env.project !== undefined &&
-      (env.bindings === undefined || bound.includes(env.project))
+      env.project !== undefined && bound.includes(env.project)
         ? [env.project]
         : []
     if (scope.length === 0) {

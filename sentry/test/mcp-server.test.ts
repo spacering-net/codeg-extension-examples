@@ -12,6 +12,7 @@ const ENV = {
   baseUrl: "https://sentry.example",
   org: "acme",
   project: "web",
+  bindings: "/work/web = web",
 }
 
 function initialize(server: McpServer, protocolVersion = "2025-06-18") {
