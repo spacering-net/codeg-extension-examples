@@ -203,20 +203,30 @@ describe("sentry mcp server", () => {
     })
     expect(notBound?.result).toMatchObject({ isError: true })
 
-    // Without the hook's project, the projects of the bindings are served.
+    // Without the hook's project nothing is served, bindings or not.
     const fromBindings = createMcpServer({
       ...ENV,
       project: undefined,
       bindings: "/work/web = web\n/work/api = api",
     })
     await initialize(fromBindings)
-    const otherProject = await fromBindings.handleMessage({
+    const withoutProject = await fromBindings.handleMessage({
       jsonrpc: "2.0",
       id: 9,
       method: "tools/call",
-      params: { name: "list-issues", arguments: { project: "ops" } },
+      params: { name: "list-issues", arguments: {} },
     })
-    expect(otherProject?.result).toMatchObject({ isError: true })
+    expect(withoutProject?.result).toMatchObject({ isError: true })
+    // A project the hook named but the bindings no longer hold: nothing.
+    const stale = createMcpServer({ ...ENV, bindings: "/work/api = api" })
+    await initialize(stale)
+    const staleReply = await stale.handleMessage({
+      jsonrpc: "2.0",
+      id: 14,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: {} },
+    })
+    expect(staleReply?.result).toMatchObject({ isError: true })
 
     // Arguments outside the input schema are refused before any request.
     const badLimit = await server.handleMessage({

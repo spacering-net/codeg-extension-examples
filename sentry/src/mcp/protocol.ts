@@ -25,12 +25,12 @@
 // Configuration comes from the environment Codeg sets for the server:
 // `SENTRY_AUTH_TOKEN`, `SENTRY_BASE_URL`, `SENTRY_ORG` (from the extension's
 // settings, see the manifest) and `SENTRY_PROJECT` (the bound project, set
-// by the extension's `session.open.before` hook), and
-// `SENTRY_PROJECT_BINDINGS` (the `projectBindings` setting). The tools read
-// only the bound project (or, without `SENTRY_PROJECT`, the projects of the
-// bindings) and refuse issues of other projects; with no binding at all they
-// answer an error. Codeg starts declared servers enabled, so a failed hook
-// must not leave the whole organization readable.
+// by the extension's `session.open.before` hook for bound workspaces only;
+// it reaches the server through the hook's MCP env, CCR X1-1), and
+// `SENTRY_PROJECT_BINDINGS` (the `projectBindings` setting, a cross-check).
+// The tools read only that project and refuse issues of other projects;
+// without it they answer an error. Codeg starts declared servers enabled,
+// so a failed hook must not leave any project readable.
 
 import { boundProjects, parseBindings } from "../bindings.js"
 import { SentryClient, normalizeBaseUrl, type SentryConfig } from "../sentry.js"
@@ -108,7 +108,7 @@ export const TOOLS = [
         project: {
           type: "string",
           description:
-            "A project slug, only needed when several projects are bound; it must be one of them.",
+            "The bound project's slug; optional (it is the only project served).",
         },
         query: {
           type: "string",
@@ -285,17 +285,17 @@ export function createMcpServer(env: ServerEnv): McpServer {
         "Sentry is not configured: set the organization slug and auth token in the Codeg extension's settings."
       )
     }
-    // The projects this server may read: the workspace's bound project
-    // when the hook set it, otherwise the bound projects of the settings.
-    // None: it serves nothing (Codeg starts declared servers enabled, so a
-    // failed hook must not leave the organization readable).
+    // The project this server may read: the workspace's bound project, set
+    // by the extension's hook only for a session in a bound workspace (and
+    // still one of the bound projects of the settings). Without it the
+    // server serves nothing: Codeg starts declared servers enabled, so a
+    // failed hook must not expose any project to an unbound workspace.
     const bound = boundProjects(parseBindings(env.bindings ?? "").bindings)
     const scope =
-      env.project !== undefined
-        ? bound.length === 0 || bound.includes(env.project)
-          ? [env.project]
-          : []
-        : bound
+      env.project !== undefined &&
+      (env.bindings === undefined || bound.includes(env.project))
+        ? [env.project]
+        : []
     if (scope.length === 0) {
       return toolError(
         "No Sentry project is bound to this workspace (the Codeg extension's projectBindings setting)."
@@ -379,7 +379,7 @@ export function createMcpServer(env: ServerEnv): McpServer {
         serverInfo: SERVER_INFO,
         instructions:
           env.project === undefined
-            ? "Sentry tools for the production errors of the projects bound in Codeg."
+            ? "No Sentry project is bound to this workspace; the tools answer nothing here."
             : `Sentry tools for the production errors of the project "${env.project}", which this workspace is bound to.`,
       })
     }

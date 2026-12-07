@@ -158,9 +158,8 @@ export function commandsOfArgv(argv: readonly string[]): string[] {
 
 /**
  * Every text in a value, at any depth: strings as they are, string arrays as
- * argv. Used when a call that may run a command has no command field, so an
- * unknown input shape is still matched. Iterative: deep input cannot
- * overflow the stack.
+ * argv. Used for calls that may run a command, so an unknown input shape is
+ * still matched. Iterative: deep input cannot overflow the stack.
  */
 function texts(value: unknown, out: string[]): void {
   const stack: unknown[] = [value]
@@ -222,12 +221,12 @@ function collect(value: unknown, out: string[]): void {
 
 /**
  * The command lines a permission request may run: the command fields of its
- * raw input (any depth, also argv arrays and shell scripts), a raw input
- * that is text (or was cut to text) or an argv, and the title of a call that
- * may run a command (any kind but read, edit, delete, move, search, think,
- * fetch), also without surrounding backticks. When such a call has no
- * command field, every text in its raw input is checked too, so an unknown
- * input shape is still matched rather than let through.
+ * raw input (any depth, also argv arrays and shell scripts) and a raw input
+ * that is text (or was cut to text) or an argv. For a call that may run a
+ * command (any kind but read, edit, delete, move, search, think, fetch),
+ * also every text in its raw input, whatever its key, and its title (also
+ * without surrounding backticks): a command under an unfamiliar key is still
+ * matched rather than let through.
  */
 export function commandsOfToolCall(toolCall: PermissionToolCall): string[] {
   const commands: string[] = []
@@ -236,10 +235,9 @@ export function commandsOfToolCall(toolCall: PermissionToolCall): string[] {
   else if (isStringArray(raw)) {
     for (const command of commandsOfArgv(raw)) commands.push(command)
   } else collect(raw, commands)
-  const fromRawInput = commands.length
   const kind = toolCall.kind ?? ""
   if (!NON_COMMAND_KINDS.has(kind)) {
-    if (fromRawInput === 0) texts(raw, commands)
+    texts(raw, commands)
     const title = toolCall.title ?? ""
     if (title !== "") {
       commands.push(title)
