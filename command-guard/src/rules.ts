@@ -116,7 +116,7 @@ const NON_COMMAND_KINDS = new Set([
   "fetch",
 ])
 
-/** Shells whose `-c` argument is a whole script. */
+/** Shells that take a script as an argument (`-c`, `-ec`, `/c`, `-Command`…). */
 const SHELLS = new Set([
   "sh",
   "bash",
@@ -127,18 +127,6 @@ const SHELLS = new Set([
   "pwsh",
   "powershell",
   "cmd",
-])
-
-/** Flags after which a shell takes a script. */
-const SCRIPT_FLAGS = new Set([
-  "-c",
-  "-lc",
-  "-ic",
-  "-cl",
-  "/c",
-  "/C",
-  "-Command",
-  "-command",
 ])
 
 function isStringArray(value: unknown): value is string[] {
@@ -154,26 +142,39 @@ function baseName(path: string): string {
 
 /**
  * The command lines of an argv: the argv joined with spaces, and when it
- * runs a shell script (`bash -lc "…"`), the script on its own as well.
+ * runs a shell (`bash -lc "…"`, `sh -ec "…"`, `pwsh -Command "…"`), each of
+ * the shell's arguments on its own as well, so the script is matched
+ * whatever options come before it.
  */
 export function commandsOfArgv(argv: readonly string[]): string[] {
   if (argv.length === 0) return []
   const commands = [argv.join(" ")]
   const shell = argv[0]
   if (shell !== undefined && SHELLS.has(baseName(shell))) {
-    for (let i = 1; i < argv.length - 1; i++) {
-      const flag = argv[i]
-      const script = argv[i + 1]
-      if (
-        flag !== undefined &&
-        script !== undefined &&
-        SCRIPT_FLAGS.has(flag)
-      ) {
-        commands.push(script)
-      }
-    }
+    commands.push(...argv.slice(1))
   }
   return commands
+}
+
+/**
+ * Every text in a value (any depth up to 5): strings as they are, string
+ * arrays as argv. Used when a call that may run a command has no command
+ * field, so an unknown input shape is still matched.
+ */
+function texts(value: unknown, out: string[], depth: number): void {
+  if (depth > 4) return
+  if (typeof value === "string") {
+    out.push(value)
+    return
+  }
+  if (isStringArray(value)) {
+    out.push(...commandsOfArgv(value))
+    return
+  }
+  if (value === null || typeof value !== "object") return
+  for (const entry of Array.isArray(value) ? value : Object.values(value)) {
+    texts(entry, out, depth + 1)
+  }
 }
 
 function collect(value: unknown, out: string[], depth: number): void {
@@ -205,24 +206,23 @@ function collect(value: unknown, out: string[], depth: number): void {
 
 /**
  * The command lines a permission request may run: the command fields of its
- * raw input (any depth, also `argv` arrays and `bash -c` scripts), a raw
- * input that is text (or was cut to text), and the title of a call that may
- * run a command (any kind but read, edit, delete, move, search, think,
+ * raw input (any depth, also argv arrays and shell scripts), a raw input
+ * that is text (or was cut to text) or an argv, and the title of a call that
+ * may run a command (any kind but read, edit, delete, move, search, think,
  * fetch), also without surrounding backticks. When such a call has no
- * command field, the raw input's JSON text is checked too, so an unknown
+ * command field, every text in its raw input is checked too, so an unknown
  * input shape is still matched rather than let through.
  */
 export function commandsOfToolCall(toolCall: PermissionToolCall): string[] {
   const commands: string[] = []
   const raw = toolCall.rawInput
   if (typeof raw === "string") commands.push(raw)
+  else if (isStringArray(raw)) commands.push(...commandsOfArgv(raw))
   else collect(raw, commands, 0)
   const fromRawInput = commands.length
   const kind = toolCall.kind ?? ""
   if (!NON_COMMAND_KINDS.has(kind)) {
-    if (fromRawInput === 0 && typeof raw === "object" && raw !== null) {
-      commands.push(JSON.stringify(raw))
-    }
+    if (fromRawInput === 0) texts(raw, commands, 0)
     const title = toolCall.title ?? ""
     if (title !== "") {
       commands.push(title)

@@ -107,14 +107,36 @@ describe("command-guard", () => {
       ])
     )
     expect(always?.decision).toBe("reject_always")
-    // No reject option at all: handed to the user, never allowed.
-    const none = await host.runHook(
-      "permission.request",
-      shellRequest("rm -rf /", [
-        { optionId: "ok", name: "Allow", kind: "allow_once" },
-      ])
-    )
-    expect(none?.decision).toBe("ask")
+    // No reject option at all: the hook fails, so Codeg can no longer
+    // allow it (another extension's allow would win over an "ask").
+    await expect(
+      host.runHook(
+        "permission.request",
+        shellRequest("rm -rf /", [
+          { optionId: "ok", name: "Allow", kind: "allow_once" },
+        ])
+      )
+    ).rejects.toThrow()
+    // A raw input that is an argv, and a script after combined shell flags.
+    const topLevelArgv = await host.runHook("permission.request", {
+      ...shellRequest("ignored"),
+      toolCall: { kind: "execute", rawInput: ["bash", "-lc", "rm -rf /"] },
+    })
+    expect(topLevelArgv?.decision).toBe("reject_once")
+    const combinedFlags = await host.runHook("permission.request", {
+      ...shellRequest("ignored"),
+      toolCall: {
+        kind: "execute",
+        rawInput: { command: ["bash", "-o", "pipefail", "-ec", "rm -rf /"] },
+      },
+    })
+    expect(combinedFlags?.decision).toBe("reject_once")
+    // An unknown input shape: its texts are matched.
+    const unknownShape = await host.runHook("permission.request", {
+      ...shellRequest("ignored"),
+      toolCall: { kind: "other", rawInput: { run: { line: "rm -rf /" } } },
+    })
+    expect(unknownShape?.decision).toBe("reject_once")
   })
 
   it("an ask rule hands the permission to the user", async () => {

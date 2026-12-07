@@ -303,6 +303,25 @@ describe("jira", () => {
     await turn("c1")
     expect(comments()).toHaveLength(1)
 
+    // Another site: the stored key is another issue there.
+    host.mock("conversations/messages", {
+      messages: [
+        {
+          id: "m3",
+          role: "assistant",
+          timestamp: 3,
+          text: "More work.",
+          blocks: [],
+        },
+      ],
+    })
+    await host.setSettings({
+      ...SETTINGS,
+      siteUrl: "https://other.atlassian.net",
+    })
+    await turn("c1")
+    expect(comments()).toHaveLength(1)
+
     // Turned off: nothing is posted, even for a new reply.
     await host.setSettings({ ...SETTINGS, commentOnTurnCompleted: false })
     host.mock("conversations/messages", {

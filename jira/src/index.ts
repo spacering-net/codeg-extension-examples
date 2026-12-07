@@ -93,6 +93,8 @@ export interface DispatchPrompt {
 /** A conversation started from an issue (stored under `dispatch:<id>`). */
 interface DispatchRecord {
   issue: string
+  /** The Jira site the issue is on (`siteUrl` when it was dispatched). */
+  site: string
   createdAt: number
   /** The last reply commented back, so a reply is never posted twice. */
   lastCommentedMessageId?: string
@@ -402,6 +404,8 @@ function activateJira(codeg: Codeg): void {
       if (!stored.found || !isObject(stored.value)) return
       const record = stored.value as unknown as DispatchRecord
       if (!isIssueKey(record.issue)) return
+      // The same key on another site is another issue.
+      if (record.site !== current.siteUrl) return
       const reply = await lastReply(conversationId)
       if (reply === undefined || reply.id === record.lastCommentedMessageId) {
         return
@@ -593,6 +597,7 @@ function activateJira(codeg: Codeg): void {
     // The frame created a conversation for an issue: remember it, so that
     // `turn.completed` can comment back.
     dispatched: async (input) => {
+      const { config: current } = configured()
       const conversationId = stringInput(input, "conversationId")
       const key = stringInput(input, "key")
       if (
@@ -605,7 +610,11 @@ function activateJira(codeg: Codeg): void {
           "`conversationId` and `key` are required"
         )
       }
-      const record: DispatchRecord = { issue: key, createdAt: Date.now() }
+      const record: DispatchRecord = {
+        issue: key,
+        site: current.siteUrl,
+        createdAt: Date.now(),
+      }
       await codeg.storage.set({
         key: DISPATCH_KEY(conversationId),
         value: record,

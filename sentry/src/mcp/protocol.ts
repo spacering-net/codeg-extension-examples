@@ -16,6 +16,8 @@
 //   inputSchema}]}`; `tools/call {name, arguments}` → `{content: [...],
 //   structuredContent?, isError?}`. A failing tool answers `isError: true`
 //   (so the model sees why); an unknown tool is the protocol error -32602.
+// - Batches (2025-03-26) are accepted: a JSON array of messages gets one
+//   array of replies.
 // - This is a "legacy" (initialize-handshake) server in the terms of the
 //   2026-07-28 revision: a client probing with `server/discover` gets
 //   method_not_found and falls back to `initialize`.
@@ -23,14 +25,12 @@
 // Configuration comes from the environment Codeg sets for the server:
 // `SENTRY_AUTH_TOKEN`, `SENTRY_BASE_URL`, `SENTRY_ORG` (from the extension's
 // settings, see the manifest) and `SENTRY_PROJECT` (the bound project, set
-// by the extension's `session.open.before` hook).
+// by the extension's `session.open.before` hook). Without `SENTRY_PROJECT`
+// the tools answer an error: Codeg starts declared servers enabled, so a
+// failed hook must not leave the whole organization readable. The tools
+// only read the bound project, and refuse issues of other projects.
 
-import {
-  SentryClient,
-  SentryError,
-  normalizeBaseUrl,
-  type SentryConfig,
-} from "../sentry.js"
+import { SentryClient, normalizeBaseUrl, type SentryConfig } from "../sentry.js"
 
 /** The protocol versions this server speaks, newest first. */
 export const SUPPORTED_PROTOCOL_VERSIONS = [
@@ -95,15 +95,10 @@ export const TOOLS = [
     name: "list-issues",
     title: "List Sentry issues",
     description:
-      "List Sentry issues (grouped errors) of the organization, newest activity first. Defaults to the unresolved issues of the workspace's bound project.",
+      "List Sentry issues (grouped errors) of the project bound to this workspace, most recently seen first. Defaults to the unresolved ones.",
     inputSchema: {
       type: "object",
       properties: {
-        project: {
-          type: "string",
-          description:
-            "Project slug. Defaults to the project bound to this workspace; empty string for every project.",
-        },
         query: {
           type: "string",
           description:
@@ -199,6 +194,47 @@ function toolError(message: string): unknown {
   return { content: [{ type: "text", text: message }], isError: true }
 }
 
+/**
+ * Checks a tool's arguments against its input schema (the subset the three
+ * schemas use: known properties only, required ones present, strings and
+ * bounded integers); the problem, or `undefined` when they fit.
+ */
+export function checkArguments(name: string, args: Json): string | undefined {
+  const tool = TOOLS.find((candidate) => candidate.name === name)
+  if (tool === undefined) return `unknown tool ${name}`
+  const properties = tool.inputSchema.properties as unknown as Record<
+    string,
+    { type: string; minimum?: number; maximum?: number } | undefined
+  >
+  for (const [key, value] of Object.entries(args)) {
+    const property = properties[key]
+    if (property === undefined) return `unknown argument \`${key}\``
+    if (property.type === "string" && typeof value !== "string") {
+      return `\`${key}\` must be a string`
+    }
+    if (property.type === "integer") {
+      if (typeof value !== "number" || !Number.isInteger(value)) {
+        return `\`${key}\` must be an integer`
+      }
+      if (
+        (property.minimum !== undefined && value < property.minimum) ||
+        (property.maximum !== undefined && value > property.maximum)
+      ) {
+        return `\`${key}\` must be between ${property.minimum ?? "-∞"} and ${property.maximum ?? "∞"}`
+      }
+    }
+  }
+  const required =
+    (tool.inputSchema as unknown as { required?: readonly string[] })
+      .required ?? []
+  for (const key of required) {
+    const value = args[key]
+    if (typeof value !== "string" || value === "")
+      return `\`${key}\` is required`
+  }
+  return undefined
+}
+
 function optionalString(args: Json, name: string): string | undefined {
   const value = args[name]
   return typeof value === "string" ? value : undefined
@@ -227,55 +263,62 @@ export function createMcpServer(env: ServerEnv): McpServer {
   }
 
   const callTool = async (name: string, args: Json): Promise<unknown> => {
+    const invalid = checkArguments(name, args)
+    if (invalid !== undefined) return toolError(`Invalid arguments: ${invalid}`)
     const current = config()
     if (current === undefined) {
       return toolError(
         "Sentry is not configured: set the organization slug and auth token in the Codeg extension's settings."
       )
     }
+    // Codeg's extension sets SENTRY_PROJECT only for sessions in a bound
+    // workspace; without it this server serves nothing.
+    const project = env.project
+    if (project === undefined) {
+      return toolError(
+        "No Sentry project is bound to this workspace (the Codeg extension's projectBindings setting)."
+      )
+    }
     const client = new SentryClient(current)
+    /** The issue, when it belongs to the bound project. */
+    const boundIssue = async (issueId: string) => {
+      const issue = await client.getIssue(issueId)
+      return issue.project === project ? issue : undefined
+    }
+    const otherProject = (issueId: string) =>
+      toolError(`Issue ${issueId} does not belong to the project "${project}".`)
     try {
       switch (name) {
         case "list-issues": {
-          const project = optionalString(args, "project") ?? env.project ?? ""
           const limit = typeof args.limit === "number" ? args.limit : 25
           const { issues, hits } = await client.listIssues({
-            projects: project === "" ? [] : [project],
+            projects: [project],
             query: optionalString(args, "query") ?? "is:unresolved",
             statsPeriod: optionalString(args, "statsPeriod") ?? "14d",
             sort: "date",
             limit,
           })
-          return toolResult({
-            project: project === "" ? null : project,
-            total: hits ?? issues.length,
-            issues,
-          })
+          return toolResult({ project, total: hits ?? issues.length, issues })
         }
         case "get-issue": {
-          const issueId = optionalString(args, "issueId")
-          if (issueId === undefined || issueId === "")
-            return toolError("`issueId` is required")
-          return toolResult({ issue: await client.getIssue(issueId) })
+          const issueId = optionalString(args, "issueId") ?? ""
+          const issue = await boundIssue(issueId)
+          if (issue === undefined) return otherProject(issueId)
+          return toolResult({ issue })
         }
         case "get-event": {
-          const issueId = optionalString(args, "issueId")
-          if (issueId === undefined || issueId === "")
-            return toolError("`issueId` is required")
+          const issueId = optionalString(args, "issueId") ?? ""
+          if ((await boundIssue(issueId)) === undefined) {
+            return otherProject(issueId)
+          }
           const eventId = optionalString(args, "eventId") ?? "latest"
           return toolResult({ event: await client.getEvent(issueId, eventId) })
         }
         default:
-          return undefined
+          return toolError(`unknown tool ${name}`)
       }
     } catch (error) {
-      const message =
-        error instanceof SentryError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : String(error)
-      return toolError(message)
+      return toolError(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -297,8 +340,8 @@ export function createMcpServer(env: ServerEnv): McpServer {
         serverInfo: SERVER_INFO,
         instructions:
           env.project === undefined
-            ? "Sentry tools for this organization's production errors."
-            : `Sentry tools for this organization's production errors; this workspace is bound to the project "${env.project}".`,
+            ? "No Sentry project is bound to this workspace; the tools answer nothing here."
+            : `Sentry tools for the production errors of the project "${env.project}", which this workspace is bound to.`,
       })
     }
     if (method === "tools/list" || method === "tools/call") {
@@ -317,9 +360,11 @@ export function createMcpServer(env: ServerEnv): McpServer {
       ) {
         return fail(id, RpcError.InvalidParams, `Unknown tool: ${String(name)}`)
       }
-      const args =
-        isObject(params) && isObject(params.arguments) ? params.arguments : {}
-      return ok(id, await callTool(name, args))
+      const given = isObject(params) ? params.arguments : undefined
+      if (given !== undefined && given !== null && !isObject(given)) {
+        return fail(id, RpcError.InvalidParams, "`arguments` must be an object")
+      }
+      return ok(id, await callTool(name, isObject(given) ? given : {}))
     }
     return fail(id, RpcError.MethodNotFound, `Method not found: ${method}`)
   }
@@ -371,6 +416,19 @@ export function createMcpServer(env: ServerEnv): McpServer {
         message = JSON.parse(line) as unknown
       } catch {
         return JSON.stringify(fail(null, RpcError.ParseError, "Parse error"))
+      }
+      // A batch (MCP 2025-03-26 requires accepting them): one reply array
+      // with the answers to its requests, nothing when all are notifications.
+      if (Array.isArray(message)) {
+        if (message.length === 0) {
+          return JSON.stringify(
+            fail(null, RpcError.InvalidRequest, "an empty batch")
+          )
+        }
+        const replies = (
+          await Promise.all(message.map((entry) => handleMessage(entry)))
+        ).filter((reply): reply is RpcResponse => reply !== undefined)
+        return replies.length === 0 ? undefined : JSON.stringify(replies)
       }
       const reply = await handleMessage(message)
       return reply === undefined ? undefined : JSON.stringify(reply)

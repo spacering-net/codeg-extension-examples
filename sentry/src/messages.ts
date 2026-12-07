@@ -64,7 +64,7 @@ const en: Messages = {
   instruction: (project, org) =>
     [
       `This workspace is bound to the Sentry project "${project}" (organization "${org}").`,
-      'The "sentry" MCP server is available for it: list-issues lists its recent errors (it defaults to this project), get-issue reads one issue, get-event reads an event with its stack trace (the latest by default).',
+      'The "sentry" MCP server is available for it: list-issues lists its recent errors, get-issue reads one issue, get-event reads an event with its stack trace (the latest by default).',
       "Use them when the user asks about production errors or crashes, or when a stack trace would help.",
     ].join(" "),
 }
@@ -96,7 +96,7 @@ const zhCN: Messages = {
   instruction: (project, org) =>
     [
       `This workspace is bound to the Sentry project "${project}" (organization "${org}").`,
-      'The "sentry" MCP server is available for it: list-issues lists its recent errors (it defaults to this project), get-issue reads one issue, get-event reads an event with its stack trace (the latest by default).',
+      'The "sentry" MCP server is available for it: list-issues lists its recent errors, get-issue reads one issue, get-event reads an event with its stack trace (the latest by default).',
       "Use them when the user asks about production errors or crashes, or when a stack trace would help.",
     ].join(" "),
 }

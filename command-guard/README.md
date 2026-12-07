@@ -36,8 +36,9 @@ What is matched:
   script.
 
 A deny rejects the request with the agent's own reject option
-(`reject_once`, else `reject_always`); when the agent offers none, the user
-is asked. Rules are a guard rail, not a sandbox: a command can always be
+(`reject_once`, else `reject_always`); when the agent offers none, the hook
+fails on purpose, so Codeg can no longer allow the request (not even through
+another extension) and asks the user. Rules are a guard rail, not a sandbox: a command can always be
 written in a way no pattern foresees. An `ask` hands the request to the
 user, but another extension may still allow it (Codeg takes the first
 rejection, else the first allow).

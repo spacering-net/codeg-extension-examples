@@ -212,6 +212,13 @@ export class SentryClient {
     this.token = config.token
   }
 
+  /** `text` with the token blanked out (servers may echo it). */
+  private redact(text: string): string {
+    return this.token.length < 4
+      ? text
+      : text.split(this.token).join("[redacted]")
+  }
+
   private orgPath(rest: string): string {
     return `/api/0/organizations/${encodeURIComponent(this.org)}/${rest}`
   }
@@ -232,10 +239,12 @@ export class SentryClient {
     } catch (error) {
       if (error instanceof SentryError) throw error
       // Never put the request (it carries the token) in the message.
-      const reason = error instanceof Error ? error.message : String(error)
+      // Only the error's name: a fetch error's message may quote the
+      // request's headers, which carry the token.
+      const kind = error instanceof Error ? error.name : "Error"
       throw new SentryError(
         0,
-        `could not reach Sentry at ${this.baseUrl}: ${reason}`
+        `could not reach Sentry at ${this.baseUrl} (${kind})`
       )
     }
     const text = await response.text()
@@ -250,7 +259,7 @@ export class SentryClient {
     if (!response.ok) {
       const detail =
         isObject(body) && typeof body.detail === "string"
-          ? `: ${body.detail.slice(0, 300)}`
+          ? `: ${this.redact(body.detail).slice(0, 300)}`
           : ""
       throw new SentryError(
         response.status,

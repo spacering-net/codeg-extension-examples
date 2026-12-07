@@ -128,6 +128,8 @@ function deadline(ms: number, signal?: AbortSignal): AbortSignal {
 export class JiraClient {
   private readonly siteUrl: string
   private readonly authorization: string
+  /** What must never appear in an error message. */
+  private readonly secrets: string[]
 
   constructor(config: Pick<JiraConfig, "siteUrl" | "email" | "apiToken">) {
     this.siteUrl = config.siteUrl
@@ -135,6 +137,20 @@ export class JiraClient {
       `${config.email}:${config.apiToken}`,
       "utf8"
     ).toString("base64")}`
+    this.secrets = [
+      config.apiToken,
+      this.authorization,
+      this.authorization.slice("Basic ".length),
+    ].filter((secret) => secret.length >= 4)
+  }
+
+  /** `text` with the credentials blanked out (servers may echo them). */
+  private redact(text: string): string {
+    let redacted = text
+    for (const secret of this.secrets) {
+      redacted = redacted.split(secret).join("[redacted]")
+    }
+    return redacted
   }
 
   /** The issue's page in Jira. */
@@ -163,10 +179,12 @@ export class JiraClient {
     } catch (error) {
       if (error instanceof JiraError) throw error
       // Never put the request (it carries the credentials) in the message.
-      const reason = error instanceof Error ? error.message : String(error)
+      // Only the error's name: a fetch error's message may quote the
+      // request's headers, which carry the credentials.
+      const kind = error instanceof Error ? error.name : "Error"
       throw new JiraError(
         0,
-        `could not reach Jira at ${this.siteUrl}: ${reason}`
+        `could not reach Jira at ${this.siteUrl} (${kind})`
       )
     }
     const text = await response.text()
@@ -179,7 +197,7 @@ export class JiraClient {
       }
     }
     if (!response.ok) {
-      const detail = describeErrorBody(parsed)
+      const detail = this.redact(describeErrorBody(parsed))
       throw new JiraError(
         response.status,
         `Jira answered ${response.status}${detail === "" ? "" : `: ${detail}`}`

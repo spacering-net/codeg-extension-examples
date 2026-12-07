@@ -13,6 +13,8 @@
 //   shows a toast. Both are allowed while a hook runs (D73).
 
 import {
+  CodegError,
+  ErrorCode,
   defineExtension,
   type Codeg,
   type PermissionDecision,
@@ -76,7 +78,7 @@ const EN: Texts = {
     `Command guard: the command matches the rule "${rule}"; please decide.`,
   askedUnmatched: "Command guard asks about every request no rule matches.",
   cannotReject: (rule) =>
-    `Command guard: the command matches the rule "${rule}", but the agent offers no way to reject it; please decide.`,
+    `Command guard: the command matches the rule "${rule}", but the agent offers no way to reject it, so it cannot be allowed automatically; please decide.`,
   terminalDenied: (rule) =>
     `Command guard refused to run this command: it matches the rule "${rule}".`,
   toastTitle: "Command blocked",
@@ -329,12 +331,20 @@ function activateGuard(codeg: Codeg): void {
     }
     const decision = rejectDecision(input.options)
     if (decision === undefined) {
-      // Nothing to reject with: the user is asked (never allowed by us).
-      const output: PermissionRequestOutput = {
-        decision: "ask",
-        reason: t.cannotReject(match.rule.source),
-      }
-      return output
+      // Nothing to reject with. An `ask` would not stop another extension's
+      // allow (Codeg takes the first allow over an ask), so fail the hook:
+      // a chain with a failed extension can still reject but never allow
+      // (plan §7.4), and the user is asked.
+      codeg.log.warn(
+        "a deny rule matched, but the request has no reject option",
+        {
+          rule: match.rule.source,
+        }
+      )
+      throw new CodegError(
+        ErrorCode.Conflict,
+        t.cannotReject(match.rule.source)
+      )
     }
     await recordBlock(match)
     const output: PermissionRequestOutput = {

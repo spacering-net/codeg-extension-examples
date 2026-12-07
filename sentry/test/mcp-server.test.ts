@@ -182,6 +182,40 @@ describe("sentry mcp server", () => {
       params: { name: "get-issue", arguments: { issueId: "4711" } },
     })
     expect(refused?.result).toMatchObject({ isError: true })
+
+    // Without a bound project (the hook did not run): nothing is served.
+    const unbound = createMcpServer({ ...ENV, project: undefined })
+    await initialize(unbound)
+    const notBound = await unbound.handleMessage({
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: {} },
+    })
+    expect(notBound?.result).toMatchObject({ isError: true })
+
+    // Arguments outside the input schema are refused before any request.
+    const badLimit = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 6,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: { limit: 500 } },
+    })
+    expect(badLimit?.result).toMatchObject({ isError: true })
+    const unknownArgument = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: { project: "other" } },
+    })
+    expect(unknownArgument?.result).toMatchObject({ isError: true })
+    const notAnObject = await server.handleMessage({
+      jsonrpc: "2.0",
+      id: 8,
+      method: "tools/call",
+      params: { name: "list-issues", arguments: "everything" },
+    })
+    expect(notAnObject?.error?.code).toBe(-32602)
     expect(requests).toHaveLength(1)
   })
 
@@ -213,6 +247,21 @@ describe("sentry mcp server", () => {
       params: { name: "delete-everything", arguments: {} },
     })
     expect(tool?.error?.code).toBe(-32602)
+    // A batch gets one array of replies; notifications in it get none.
+    const batch = await server.handleLine(
+      JSON.stringify([
+        { jsonrpc: "2.0", id: 12, method: "ping" },
+        { jsonrpc: "2.0", method: "notifications/initialized" },
+        { jsonrpc: "2.0", id: 13, method: "nope" },
+      ])
+    )
+    expect(JSON.parse(batch ?? "")).toEqual([
+      { jsonrpc: "2.0", id: 12, result: {} },
+      expect.objectContaining({
+        id: 13,
+        error: expect.objectContaining({ code: -32601 }),
+      }),
+    ])
     // Not JSON: a parse error with a null id.
     expect(JSON.parse((await server.handleLine("{nope")) ?? "")).toMatchObject({
       id: null,

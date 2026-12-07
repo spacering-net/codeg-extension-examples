@@ -31,6 +31,12 @@ Notes:
 - The token never passes through the extension's process on its way to the
   MCP server: Codeg sets `SENTRY_AUTH_TOKEN` from the manifest's
   `${setting:token}`. The hook only adds `SENTRY_PROJECT`.
+- The MCP server serves only the bound project: without `SENTRY_PROJECT`
+  (set by the hook, so missing when the hook failed) its tools answer an
+  error, and issues of other projects are refused. Codeg starts declared
+  servers enabled, so this keeps a failed hook from exposing the whole
+  organization; the hook stays `onError: "pass"` so a Sentry outage never
+  blocks starting an agent.
 - A workspace is bound when the session's working directory or its folder
   is a bound path or inside one.
 - The panel has no "on open" trigger: it shows the last list, the process
