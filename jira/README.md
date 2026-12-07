@@ -20,6 +20,26 @@ What it demonstrates:
   conclusion is posted back to the issue.
 - **Settings** with a secret (`apiToken`).
 
-Sources (written in wave 1): `src/index.ts` (process), `src/ui/board.html` and
-`src/ui/board.ts` (iframe panel), `panels/current-issue.json`.
+## Sources
+
+| File                                   | What                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`                         | the process: badge, hook, event, tools, panel requests                                                                                           |
+| `src/jira.ts`, `src/adf.ts`            | a small Jira Cloud REST v3 client (`fetch`, Basic auth with the API token), ADF ↔ text                                                           |
+| `src/config.ts`                        | the settings, issue keys, JQL                                                                                                                    |
+| `src/panel.ts`                         | the current-issue panel's spec, built with `@codeg/extension/spec`; `panels/current-issue.json` is its English version (a test keeps them equal) |
+| `src/messages.ts`                      | English and Simplified Chinese texts                                                                                                             |
+| `src/ui/board.html`, `src/ui/board.ts` | the iframe board (`@codeg/extension/frame`), bundled into one file                                                                               |
+| `test/jira.test.ts`                    | the handlers against `@codeg/extension/testing`, Jira mocked                                                                                     |
+
+Notes:
+
+- The API token is a secret setting: the process gets it with the settings
+  and keeps it in memory only (never logged, never stored).
+- `prompt.before` waits at most 2 s for Jira (the hook's limit is 3 s); what
+  is not there by then is skipped, and cached for the next prompt.
+- The board has no "open in Jira" link: the iframe is sandboxed without
+  popups. The current-issue panel has one (`codeg.openUrl`).
+- "Send to agent" uses the folder's default agent, or Claude Code.
+
 `pnpm run build jira` assembles the installable package in `jira/dist/`.

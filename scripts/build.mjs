@@ -23,6 +23,13 @@
 // A missing source is a warning (the example is not written yet), or an
 // error with --strict. The checkpoint scripts commit every `*/dist` to the
 // `fixtures/cp-<n>` branch.
+//
+// Each `dist/` also gets a `package.json` (name `@codeg/extension-<example>`,
+// the manifest's version, no "type", `files` listing every entry of dist/)
+// so that `npm publish <example>/dist` publishes exactly the package: npm's
+// tarball root `package/` is then the installable package (D87). It also
+// makes Node load the bundles as CommonJS when a linked `dist/` sits inside
+// another package.
 
 import { build } from "esbuild"
 import {
@@ -139,7 +146,31 @@ async function buildExample(name) {
       await buildFrame(exampleDir, panel.entry, outDir)
     }
   }
+  writeDistPackageJson(name, manifest, outDir)
   console.log(`build: ${name} → ${name}/dist`)
+}
+
+/** `dist/package.json`, for `npm publish <example>/dist` (see the top). */
+function writeDistPackageJson(name, manifest, outDir) {
+  const files = readdirSync(outDir)
+    .filter((entry) => entry !== "package.json")
+    .sort()
+  const description =
+    typeof manifest.description?.en === "string"
+      ? manifest.description.en
+      : undefined
+  const distPackage = {
+    name: `@codeg/extension-${name}`,
+    version: manifest.version,
+    ...(description === undefined ? {} : { description }),
+    license: "MIT",
+    keywords: ["codeg", "codeg-extension"],
+    files,
+  }
+  writeFileSync(
+    join(outDir, "package.json"),
+    `${JSON.stringify(distPackage, null, 2)}\n`
+  )
 }
 
 const examples = readdirSync(ROOT, { withFileTypes: true })

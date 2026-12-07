@@ -1,0 +1,242 @@
+// The rules of the `rules` setting, and the command lines a permission
+// request or a terminal is about.
+//
+// One rule per line: `deny <pattern>` or `ask <pattern>`. A pattern is a
+// JavaScript regular expression searched for in each command line (it is not
+// anchored: add `^`/`$` yourself). Lines starting with `#` are comments;
+// blank lines are skipped. A line that is not a rule, or whose pattern does
+// not compile, is skipped and reported.
+//
+// A deny rule wins over an ask rule, whatever their order.
+
+import type { PermissionToolCall } from "@codeg/extension"
+
+export type RuleAction = "deny" | "ask"
+
+export interface Rule {
+  action: RuleAction
+  pattern: RegExp
+  /** The line as written (trimmed), for reasons and logs. */
+  source: string
+  /** 1-based line number in the setting. */
+  line: number
+}
+
+export interface RuleProblem {
+  line: number
+  text: string
+  reason: string
+}
+
+export interface ParsedRules {
+  rules: Rule[]
+  problems: RuleProblem[]
+}
+
+export interface RuleMatch {
+  rule: Rule
+  /** The command line it matched. */
+  command: string
+}
+
+const RULE_LINE = /^(deny|ask)\s+(\S.*)$/i
+
+/** Parses the `rules` setting. */
+export function parseRules(text: string): ParsedRules {
+  const rules: Rule[] = []
+  const problems: RuleProblem[] = []
+  text.split(/\r?\n/).forEach((raw, index) => {
+    const line = index + 1
+    const trimmed = raw.trim()
+    if (trimmed === "" || trimmed.startsWith("#")) return
+    const parsed = RULE_LINE.exec(trimmed)
+    if (parsed === null) {
+      problems.push({
+        line,
+        text: trimmed,
+        reason: "a rule starts with `deny` or `ask`, then a pattern",
+      })
+      return
+    }
+    const action = (parsed[1] ?? "").toLowerCase() as RuleAction
+    const source = (parsed[2] ?? "").trim()
+    try {
+      rules.push({ action, pattern: new RegExp(source), source: trimmed, line })
+    } catch (error) {
+      problems.push({
+        line,
+        text: trimmed,
+        reason: `the pattern is not a valid regular expression: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      })
+    }
+  })
+  return { rules, problems }
+}
+
+/**
+ * The first deny rule that matches any of the commands; otherwise the first
+ * ask rule; otherwise `undefined`.
+ */
+export function matchCommands(
+  rules: readonly Rule[],
+  commands: readonly string[]
+): RuleMatch | undefined {
+  for (const action of ["deny", "ask"] as const) {
+    for (const rule of rules) {
+      if (rule.action !== action) continue
+      for (const command of commands) {
+        if (rule.pattern.test(command)) return { rule, command }
+      }
+    }
+  }
+  return undefined
+}
+
+/** Field names that hold a command line in an agent's raw tool input. */
+const COMMAND_KEYS = new Set([
+  "command",
+  "cmd",
+  "commandLine",
+  "command_line",
+  "script",
+  "shellCommand",
+  "shell_command",
+])
+
+/** Tool kinds that never run a command (ACP's `ToolKind`). */
+const NON_COMMAND_KINDS = new Set([
+  "read",
+  "edit",
+  "delete",
+  "move",
+  "search",
+  "think",
+  "fetch",
+])
+
+/** Shells whose `-c` argument is a whole script. */
+const SHELLS = new Set([
+  "sh",
+  "bash",
+  "zsh",
+  "dash",
+  "ksh",
+  "fish",
+  "pwsh",
+  "powershell",
+  "cmd",
+])
+
+/** Flags after which a shell takes a script. */
+const SCRIPT_FLAGS = new Set([
+  "-c",
+  "-lc",
+  "-ic",
+  "-cl",
+  "/c",
+  "/C",
+  "-Command",
+  "-command",
+])
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((entry) => typeof entry === "string")
+  )
+}
+
+function baseName(path: string): string {
+  const name = path.split(/[\\/]/).pop() ?? path
+  return name.replace(/\.exe$/i, "").toLowerCase()
+}
+
+/**
+ * The command lines of an argv: the argv joined with spaces, and when it
+ * runs a shell script (`bash -lc "…"`), the script on its own as well.
+ */
+export function commandsOfArgv(argv: readonly string[]): string[] {
+  if (argv.length === 0) return []
+  const commands = [argv.join(" ")]
+  const shell = argv[0]
+  if (shell !== undefined && SHELLS.has(baseName(shell))) {
+    for (let i = 1; i < argv.length - 1; i++) {
+      const flag = argv[i]
+      const script = argv[i + 1]
+      if (
+        flag !== undefined &&
+        script !== undefined &&
+        SCRIPT_FLAGS.has(flag)
+      ) {
+        commands.push(script)
+      }
+    }
+  }
+  return commands
+}
+
+function collect(value: unknown, out: string[], depth: number): void {
+  if (depth > 4 || value === null || typeof value !== "object") return
+  if (Array.isArray(value)) {
+    for (const entry of value) collect(entry, out, depth + 1)
+    return
+  }
+  const record = value as Record<string, unknown>
+  for (const [key, entry] of Object.entries(record)) {
+    if (COMMAND_KEYS.has(key)) {
+      if (typeof entry === "string") {
+        const args = record.args
+        out.push(entry)
+        // `{command: "rm", args: ["-rf", "/"]}`
+        if (isStringArray(args) && args.length > 0) {
+          out.push(...commandsOfArgv([entry, ...args]))
+        }
+        continue
+      }
+      if (isStringArray(entry)) {
+        out.push(...commandsOfArgv(entry))
+        continue
+      }
+    }
+    collect(entry, out, depth + 1)
+  }
+}
+
+/**
+ * The command lines a permission request may run: the command fields of its
+ * raw input (any depth, also `argv` arrays and `bash -c` scripts), a raw
+ * input that is text (or was cut to text), and the title of a call that may
+ * run a command (any kind but read, edit, delete, move, search, think,
+ * fetch), also without surrounding backticks. When such a call has no
+ * command field, the raw input's JSON text is checked too, so an unknown
+ * input shape is still matched rather than let through.
+ */
+export function commandsOfToolCall(toolCall: PermissionToolCall): string[] {
+  const commands: string[] = []
+  const raw = toolCall.rawInput
+  if (typeof raw === "string") commands.push(raw)
+  else collect(raw, commands, 0)
+  const fromRawInput = commands.length
+  const kind = toolCall.kind ?? ""
+  if (!NON_COMMAND_KINDS.has(kind)) {
+    if (fromRawInput === 0 && typeof raw === "object" && raw !== null) {
+      commands.push(JSON.stringify(raw))
+    }
+    const title = toolCall.title ?? ""
+    if (title !== "") {
+      commands.push(title)
+      const unquoted = title.replace(/^`+|`+$/g, "")
+      if (unquoted !== title) commands.push(unquoted)
+    }
+  }
+  return [...new Set(commands)]
+}
+
+/** The command lines of a terminal Codeg opens for an agent. */
+export function commandsOfTerminal(
+  command: string,
+  args?: readonly string[]
+): string[] {
+  return [...new Set(commandsOfArgv([command, ...(args ?? [])]))]
+}

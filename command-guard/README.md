@@ -15,5 +15,40 @@ What it demonstrates:
   `storage`.
 - **Settings**: a multiline rule list, an enum, booleans.
 
-Sources (written in wave 1): `src/index.ts`. `pnpm run build command-guard`
-assembles the installable package in `command-guard/dist/`.
+## Rules
+
+One rule per line, `deny <pattern>` or `ask <pattern>`; `#` starts a comment.
+A pattern is a JavaScript regular expression searched for in each command
+line the request may run (not anchored). A deny rule wins over an ask rule.
+Lines that are not rules, or whose pattern does not compile, are skipped and
+written to the extension's log.
+
+What is matched:
+
+- permission requests: the command fields of the agent's raw input
+  (`command`, `cmd`, `script`…, at any depth; an argv such as
+  `["bash", "-lc", "…"]` is matched as a whole and by its script), the raw
+  input itself when it is text, and the title of any call that may run a
+  command (with backticks removed). When such a call has no command field,
+  its raw input's JSON is matched too, so an unfamiliar agent is still
+  checked.
+- terminals Codeg opens: the command with its arguments, and a shell's `-c`
+  script.
+
+A deny rejects the request with the agent's own reject option
+(`reject_once`, else `reject_always`); when the agent offers none, the user
+is asked. Rules are a guard rail, not a sandbox: a command can always be
+written in a way no pattern foresees. An `ask` hands the request to the
+user, but another extension may still allow it (Codeg takes the first
+rejection, else the first allow).
+
+## Sources
+
+| File                         | What                                                  |
+| ---------------------------- | ----------------------------------------------------- |
+| `src/index.ts`               | the hooks, today's count (status bar, storage, toast) |
+| `src/rules.ts`               | parsing the rules, extracting command lines, matching |
+| `test/command-guard.test.ts` | the hooks against `@codeg/extension/testing`          |
+
+`pnpm run build command-guard` assembles the installable package in
+`command-guard/dist/`.

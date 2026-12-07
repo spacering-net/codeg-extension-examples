@@ -4,19 +4,17 @@ Official example extensions for [Codeg](https://codeg.ai), one per directory,
 plus the example index (`index.json`). Built with
 [`@codeg/extension`](https://www.npmjs.com/package/@codeg/extension).
 
-| Directory | Extension | Shows |
-|---|---|---|
-| [`jira/`](jira/) | `codeg.jira` | sidebar entry with badge, iframe and declarative panels, model tools, `prompt.before`, `turn.completed` |
-| [`command-guard/`](command-guard/) | `codeg.command-guard` | `permission.request`, `hostTool.before`, status bar |
-| [`sentry/`](sentry/) | `codeg.sentry` | bundled MCP server, `session.open.before`, status bar, declarative panel |
-| [`theme-dusk/`](theme-dusk/) | `codeg.theme-dusk` | a purely declarative theme and terminal colors |
+| Directory                          | Extension             | Shows                                                                                                   |
+| ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
+| [`jira/`](jira/)                   | `codeg.jira`          | sidebar entry with badge, iframe and declarative panels, model tools, `prompt.before`, `turn.completed` |
+| [`command-guard/`](command-guard/) | `codeg.command-guard` | `permission.request`, `hostTool.before`, status bar                                                     |
+| [`sentry/`](sentry/)               | `codeg.sentry`        | bundled MCP server, `session.open.before`, status bar, declarative panel                                |
+| [`theme-dusk/`](theme-dusk/)       | `codeg.theme-dusk`    | a purely declarative theme and terminal colors                                                          |
 
 Not covered by an example (see the docs for snippets): agent declarations,
 quick messages, automation templates.
 
 Documentation lives in the Codeg docs, under "Extensions".
-
-> Work in progress: the manifests are final, the code is being written.
 
 ## Layout and build
 
@@ -34,6 +32,12 @@ and what the manifest points at, built with esbuild:
 So paths in a manifest are paths inside `dist/`. To try an example while
 developing, link its `dist/` folder: `codeg-cli extension dev jira/dist`.
 
+Each `dist/` also gets a `package.json` (`@codeg/extension-<directory>`, the
+manifest's version, no `"type"`), so `npm publish jira/dist` publishes
+exactly the installable package. The repository's own `package.json` has no
+`"type": "module"` either: a linked `dist/` loads its CommonJS bundles as
+CommonJS.
+
 `dist/` is not committed on `main`. Built packages go to a separate branch:
 the checkpoints' `fixtures/cp-<n>`, and after publishing, `dist` (tags
 `dist-v<version>`), where `github:spacering-net/codeg-extensions/<dir>#dist-v<version>`
@@ -48,12 +52,12 @@ after publishing, point at the `dist-v<version>` tags.
 
 ## Scripts
 
-| Script | What |
-|---|---|
-| `pnpm run build [--strict] [example…]` | assemble the packages into `*/dist` |
-| `pnpm run typecheck` | `tsc --noEmit` |
-| `pnpm test` | vitest (repository checks and each example's tests) |
-| `pnpm run ci` | all three |
+| Script                                 | What                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm run build [--strict] [example…]` | assemble the packages into `*/dist`                                                                                            |
+| `pnpm run typecheck`                   | `tsc --noEmit`                                                                                                                 |
+| `pnpm test`                            | vitest (repository checks and each example's tests; set `CODEG_CLI` to a codeg-cli binary to also validate the built packages) |
+| `pnpm run ci`                          | all three                                                                                                                      |
 
 `@codeg/extension` is installed from a local pack of the SDK
 (`../codeg-extension-sdk/.pack/codeg-extension-cp<n>.tgz`) until it is

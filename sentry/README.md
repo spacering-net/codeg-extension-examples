@@ -13,6 +13,29 @@ What it demonstrates:
 - **Declarative panel** (`panels/errors.json`): the error list, with "Hand to
   agent" starting a conversation.
 
-Sources (written in wave 1): `src/index.ts` (process), `src/mcp/server.ts`
-(MCP server), `panels/errors.json`. `pnpm run build sentry` assembles the
-installable package in `sentry/dist/`.
+## Sources
+
+| File                                             | What                                                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                                   | the process: hook, status bar, panel requests                                                                                      |
+| `src/bindings.ts`                                | the `projectBindings` setting                                                                                                      |
+| `src/sentry.ts`                                  | a small Sentry API client (`fetch`, Bearer token), shared with the MCP server                                                      |
+| `src/mcp/protocol.ts`                            | the MCP server: a minimal stdio MCP (JSON-RPC per line) with `list-issues`, `get-issue`, `get-event`; no MCP SDK                   |
+| `src/mcp/server.ts`                              | its stdio wiring (`mcp/server.js` in the package)                                                                                  |
+| `src/panel.ts`                                   | the errors panel's spec, built with `@codeg/extension/spec`; `panels/errors.json` is its English version (a test keeps them equal) |
+| `src/messages.ts`                                | English and Simplified Chinese texts                                                                                               |
+| `test/sentry.test.ts`, `test/mcp-server.test.ts` | the handlers and the MCP protocol, Sentry mocked                                                                                   |
+
+Notes:
+
+- The token never passes through the extension's process on its way to the
+  MCP server: Codeg sets `SENTRY_AUTH_TOKEN` from the manifest's
+  `${setting:token}`. The hook only adds `SENTRY_PROJECT`.
+- A workspace is bound when the session's working directory or its folder
+  is a bound path or inside one.
+- The panel has no "on open" trigger: it shows the last list, the process
+  fills it once at start, and "Refresh" lists the errors of the window's
+  folder's project.
+- "Hand to agent" uses the folder's default agent, or Claude Code.
+
+`pnpm run build sentry` assembles the installable package in `sentry/dist/`.

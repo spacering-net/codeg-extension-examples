@@ -38,7 +38,7 @@
             "zh-CN": "每行一条：`deny <模式>` 或 `ask <模式>`。模式是正则表达式，匹配整条命令行。以 # 开头的行是注释。"
           },
           "multiline": true,
-          "default": "# deny: refuse outright; ask: hand to the user\ndeny \\brm\\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\\s+(/|~|\\$HOME)(\\s|$)\ndeny \\bmkfs(\\.\\w+)?\\b\ndeny \\bdd\\s+.*\\bof=/dev/\ndeny :\\(\\)\\s*\\{\\s*:\\|:&\\s*\\};:\nask \\bgit\\s+push\\s+.*--force\\b\nask \\bgit\\s+reset\\s+--hard\\b\nask \\bgit\\s+clean\\s+-[a-zA-Z]*f\nask \\b(curl|wget)\\b.*\\|\\s*(sh|bash|zsh)\\b\nask \\bchmod\\s+-R\\s+777\\b"
+          "default": "# deny: refuse outright; ask: hand to the user\ndeny \\brm\\s+(-{1,2}[a-zA-Z-]+\\s+)*(/|~|\\$HOME|\\$\\{HOME\\})/?\\*?(\\s|$)\ndeny \\bmkfs(\\.\\w+)?\\b\ndeny \\bdd\\s+.*\\bof=/dev/\ndeny :\\(\\)\\s*\\{\\s*:\\|:&\\s*\\};:\nask \\bgit\\s+push\\b.*\\s(-f|--force)\nask \\bgit\\s+reset\\s+--hard\\b\nask \\bgit\\s+clean\\s+-[a-zA-Z]*f\nask \\b(curl|wget)\\b.*\\|\\s*(sudo\\s+)?(sh|bash|zsh)\\b\nask \\bchmod\\s+-R\\s+777\\b"
         },
         {
           "key": "unmatchedPermission",
