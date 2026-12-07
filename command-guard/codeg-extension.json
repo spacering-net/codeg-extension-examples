@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "id": "codeg.command-guard",
+  "version": "0.1.0",
+  "codeg": ">=0.52.0",
+  "api": 1,
+  "title": {
+    "en": "Command guard",
+    "zh-CN": "危险命令拦截"
+  },
+  "description": {
+    "en": "Denies dangerous commands, or hands them to you, before an agent runs them.",
+    "zh-CN": "在 agent 执行危险命令之前按规则拒绝，或交给你决定。"
+  },
+  "icon": "shield-alert",
+  "runtime": {
+    "node": ">=20",
+    "main": "dist/index.js"
+  },
+  "capabilities": [
+    "notify",
+    "hooks:permission",
+    "hooks:hostTool"
+  ],
+  "contributes": {
+    "settings": {
+      "version": 1,
+      "fields": [
+        {
+          "key": "rules",
+          "type": "string",
+          "title": {
+            "en": "Rules",
+            "zh-CN": "规则"
+          },
+          "description": {
+            "en": "One rule per line: `deny <pattern>` or `ask <pattern>`. A pattern is a regular expression matched against the whole command line. Lines starting with # are comments.",
+            "zh-CN": "每行一条：`deny <模式>` 或 `ask <模式>`。模式是正则表达式，匹配整条命令行。以 # 开头的行是注释。"
+          },
+          "multiline": true,
+          "default": "# deny: refuse outright; ask: hand to the user\ndeny \\brm\\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\\s+(/|~|\\$HOME)(\\s|$)\ndeny \\bmkfs(\\.\\w+)?\\b\ndeny \\bdd\\s+.*\\bof=/dev/\ndeny :\\(\\)\\s*\\{\\s*:\\|:&\\s*\\};:\nask \\bgit\\s+push\\s+.*--force\\b\nask \\bgit\\s+reset\\s+--hard\\b\nask \\bgit\\s+clean\\s+-[a-zA-Z]*f\nask \\b(curl|wget)\\b.*\\|\\s*(sh|bash|zsh)\\b\nask \\bchmod\\s+-R\\s+777\\b"
+        },
+        {
+          "key": "unmatchedPermission",
+          "type": "string",
+          "title": {
+            "en": "Permission requests no rule matches",
+            "zh-CN": "没有规则命中的权限请求"
+          },
+          "enum": ["pass", "ask"],
+          "enumTitles": [
+            {
+              "en": "Leave to Codeg and other extensions",
+              "zh-CN": "交给 Codeg 和其他扩展"
+            },
+            {
+              "en": "Always ask me",
+              "zh-CN": "一律问我"
+            }
+          ],
+          "default": "pass"
+        },
+        {
+          "key": "guardTerminals",
+          "type": "boolean",
+          "title": {
+            "en": "Also check terminals Codeg opens for agents",
+            "zh-CN": "同时检查 Codeg 代 agent 打开的终端"
+          },
+          "description": {
+            "en": "Applies `deny` rules to commands an agent runs through Codeg's terminal. `ask` rules deny there too, since nobody can be asked.",
+            "zh-CN": "对 agent 经 Codeg 终端执行的命令也套用 `deny` 规则；那里没法询问，`ask` 规则同样拒绝。"
+          },
+          "default": true
+        },
+        {
+          "key": "notifyOnBlock",
+          "type": "boolean",
+          "title": {
+            "en": "Show a notification when a command is blocked",
+            "zh-CN": "拦截时弹出通知"
+          },
+          "default": false
+        }
+      ]
+    },
+    "statusBar": [
+      {
+        "id": "blocked-today",
+        "alignment": "right"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "permission.request",
+        "onError": "pass",
+        "timeoutMs": 2000
+      },
+      {
+        "event": "hostTool.before",
+        "onError": "deny",
+        "timeoutMs": 2000
+      }
+    ]
+  }
+}

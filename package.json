@@ -1,0 +1,27 @@
+{
+  "name": "codeg-extensions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Official example extensions for Codeg",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "ci": "pnpm run typecheck && pnpm run test && pnpm run build"
+  },
+  "dependencies": {
+    "@codeg/extension": "file:../codeg-extension-sdk/.pack/codeg-extension-cp0.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.8.3",
+    "vitest": "^4.1.12"
+  }
+}

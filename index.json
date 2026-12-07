@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "name": "Codeg official examples",
+  "extensions": [
+    {
+      "id": "codeg.jira",
+      "title": {
+        "en": "Jira",
+        "zh-CN": "Jira 看板"
+      },
+      "description": {
+        "en": "Jira board in the sidebar, the current branch's issue beside the chat, and issue tools for agents.",
+        "zh-CN": "侧栏里的 Jira 看板、聊天旁显示当前分支对应的 issue，并给 agent 提供 issue 工具。"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "source": {
+            "github": "spacering-net/codeg-extensions/jira/dist#fixtures/cp-0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "codeg.command-guard",
+      "title": {
+        "en": "Command guard",
+        "zh-CN": "危险命令拦截"
+      },
+      "description": {
+        "en": "Denies dangerous commands, or hands them to you, before an agent runs them.",
+        "zh-CN": "在 agent 执行危险命令之前按规则拒绝，或交给你决定。"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "source": {
+            "github": "spacering-net/codeg-extensions/command-guard/dist#fixtures/cp-0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "codeg.sentry",
+      "title": {
+        "en": "Sentry",
+        "zh-CN": "Sentry 线上错误"
+      },
+      "description": {
+        "en": "Production errors from Sentry beside the chat, a Sentry MCP server in bound workspaces, and one-click hand-off to an agent.",
+        "zh-CN": "在聊天旁查看 Sentry 线上错误；绑定了项目的工作区自动启用 Sentry MCP；一键交给 agent 修复。"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "source": {
+            "github": "spacering-net/codeg-extensions/sentry/dist#fixtures/cp-0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "codeg.theme-dusk",
+      "title": {
+        "en": "Dusk",
+        "zh-CN": "墨夜"
+      },
+      "description": {
+        "en": "A deep indigo dark theme with a matching terminal color scheme.",
+        "zh-CN": "深靛蓝色调的深色主题，附带配套的终端配色。"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "source": {
+            "github": "spacering-net/codeg-extensions/theme-dusk/dist#fixtures/cp-0"
+          }
+        }
+      ]
+    }
+  ]
+}

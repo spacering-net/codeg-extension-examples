@@ -1,8 +1,64 @@
 # Codeg extensions
 
-Official example extensions for [Codeg](https://codeg.ai), one per directory, plus the
-example index (`index.json`). Built with [`@codeg/extension`](https://www.npmjs.com/package/@codeg/extension).
+Official example extensions for [Codeg](https://codeg.ai), one per directory,
+plus the example index (`index.json`). Built with
+[`@codeg/extension`](https://www.npmjs.com/package/@codeg/extension).
+
+| Directory | Extension | Shows |
+|---|---|---|
+| [`jira/`](jira/) | `codeg.jira` | sidebar entry with badge, iframe and declarative panels, model tools, `prompt.before`, `turn.completed` |
+| [`command-guard/`](command-guard/) | `codeg.command-guard` | `permission.request`, `hostTool.before`, status bar |
+| [`sentry/`](sentry/) | `codeg.sentry` | bundled MCP server, `session.open.before`, status bar, declarative panel |
+| [`theme-dusk/`](theme-dusk/) | `codeg.theme-dusk` | a purely declarative theme and terminal colors |
+
+Not covered by an example (see the docs for snippets): agent declarations,
+quick messages, automation templates.
 
 Documentation lives in the Codeg docs, under "Extensions".
 
-> Work in progress.
+> Work in progress: the manifests are final, the code is being written.
+
+## Layout and build
+
+Each example directory holds its source: `codeg-extension.json`,
+`README.md`, static files (`panels/`, `media/`, `locales/`) and TypeScript
+under `src/`. `pnpm run build` (`scripts/build.mjs`) assembles each one into
+an **installable package in its own `dist/`**: the manifest, the static files,
+and what the manifest points at, built with esbuild:
+
+- `runtime.main` `dist/index.js` ← `src/index.ts` (Node 20, CommonJS bundle);
+- MCP server scripts such as `mcp/server.js` ← `src/mcp/server.ts`;
+- iframe panels such as `ui/board.html` ← `src/ui/board.html` with
+  `src/ui/board.ts` bundled and inlined (a single self-contained file).
+
+So paths in a manifest are paths inside `dist/`. To try an example while
+developing, link its `dist/` folder: `codeg-cli extension dev jira/dist`.
+
+`dist/` is not committed on `main`. Built packages go to a separate branch:
+the checkpoints' `fixtures/cp-<n>`, and after publishing, `dist` (tags
+`dist-v<version>`), where `github:spacering-net/codeg-extensions/<dir>#dist-v<version>`
+installs an example.
+
+## Index
+
+`index.json` is an extension index (Codeg › Harness › Extensions › Sources).
+Its entries currently point at the checkpoint fixture branch
+(`…/<dir>/dist#fixtures/cp-0`); they are rewritten for each checkpoint and,
+after publishing, point at the `dist-v<version>` tags.
+
+## Scripts
+
+| Script | What |
+|---|---|
+| `pnpm run build [--strict] [example…]` | assemble the packages into `*/dist` |
+| `pnpm run typecheck` | `tsc --noEmit` |
+| `pnpm test` | vitest (repository checks and each example's tests) |
+| `pnpm run ci` | all three |
+
+`@codeg/extension` is installed from a local pack of the SDK
+(`../codeg-extension-sdk/.pack/codeg-extension-cp<n>.tgz`) until it is
+published to npm.
+
+## License
+
+MIT

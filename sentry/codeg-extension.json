@@ -1,0 +1,129 @@
+{
+  "format": 1,
+  "id": "codeg.sentry",
+  "version": "0.1.0",
+  "codeg": ">=0.52.0",
+  "api": 1,
+  "title": {
+    "en": "Sentry",
+    "zh-CN": "Sentry 线上错误"
+  },
+  "description": {
+    "en": "Production errors from Sentry beside the chat, a Sentry MCP server in bound workspaces, and one-click hand-off to an agent.",
+    "zh-CN": "在聊天旁查看 Sentry 线上错误；绑定了项目的工作区自动启用 Sentry MCP；一键交给 agent 修复。"
+  },
+  "icon": "bug",
+  "runtime": {
+    "node": ">=20",
+    "main": "dist/index.js"
+  },
+  "capabilities": [
+    "conversations:write",
+    "folders:read",
+    "hooks:session"
+  ],
+  "contributes": {
+    "settings": {
+      "version": 1,
+      "fields": [
+        {
+          "key": "baseUrl",
+          "type": "string",
+          "title": {
+            "en": "Sentry URL",
+            "zh-CN": "Sentry 地址"
+          },
+          "description": {
+            "en": "Change it for a self-hosted Sentry or the EU region.",
+            "zh-CN": "自建 Sentry 或欧洲区时修改。"
+          },
+          "default": "https://sentry.io"
+        },
+        {
+          "key": "org",
+          "type": "string",
+          "title": {
+            "en": "Organization slug",
+            "zh-CN": "组织 slug"
+          },
+          "placeholder": {
+            "en": "my-company",
+            "zh-CN": "my-company"
+          },
+          "required": true
+        },
+        {
+          "key": "token",
+          "type": "string",
+          "title": {
+            "en": "Auth token",
+            "zh-CN": "认证令牌"
+          },
+          "description": {
+            "en": "A user auth token with the event:read, project:read and org:read scopes.",
+            "zh-CN": "需要 event:read、project:read、org:read 权限的用户认证令牌。"
+          },
+          "secret": true,
+          "required": true
+        },
+        {
+          "key": "projectBindings",
+          "type": "string",
+          "title": {
+            "en": "Project bindings",
+            "zh-CN": "项目绑定"
+          },
+          "description": {
+            "en": "One binding per line: `<workspace folder path> = <project slug>`. Only bound workspaces get the Sentry MCP server.",
+            "zh-CN": "每行一条：`<工作区目录路径> = <项目 slug>`。只有绑定了项目的工作区才会启用 Sentry MCP。"
+          },
+          "placeholder": {
+            "en": "/Users/me/work/web-app = web-app",
+            "zh-CN": "/Users/me/work/web-app = web-app"
+          },
+          "multiline": true,
+          "default": ""
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": "errors",
+        "title": {
+          "en": "Sentry",
+          "zh-CN": "线上错误"
+        },
+        "icon": "bug",
+        "placements": ["workspace"],
+        "ui": "declarative",
+        "entry": "panels/errors.json"
+      }
+    ],
+    "statusBar": [
+      {
+        "id": "new-errors-24h",
+        "alignment": "right"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "session.open.before",
+        "onError": "pass",
+        "timeoutMs": 2000
+      }
+    ],
+    "mcp": [
+      {
+        "id": "sentry",
+        "command": "node",
+        "args": ["mcp/server.js"],
+        "env": {
+          "SENTRY_AUTH_TOKEN": "${setting:token}",
+          "SENTRY_BASE_URL": "${setting:baseUrl}",
+          "SENTRY_ORG": "${setting:org}"
+        },
+        "agents": "all"
+      }
+    ]
+  }
+}
