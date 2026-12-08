@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@codeg/extension':
-        specifier: file:../codeg-extension-sdk/.pack/codeg-extension-cp2.tgz
-        version: file:../codeg-extension-sdk/.pack/codeg-extension-cp2.tgz
+        specifier: file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz
+        version: file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz
     devDependencies:
       '@types/node':
         specifier: ^20.17.0
@@ -27,8 +27,8 @@ importers:
 
 packages:
 
-  '@codeg/extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp2.tgz':
-    resolution: {integrity: sha512-LrsEw/XsWgE5Mp5uP+F7jQoHKVoMmACZFN8f54UNYsHVxT5LLjPSWgR1oKfmzILuNSfEZ0S9Ft81Y/Kh6QBhtQ==, tarball: file:../codeg-extension-sdk/.pack/codeg-extension-cp2.tgz}
+  '@codeg/extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz':
+    resolution: {integrity: sha512-BGYRxWaxzwGG/XnhLheCFbcfPUjWNonGMwgh6wOre62KFyPfBut1MCfU8eSr4bUMMMLn5F7KP8OM2VNllLFw7w==, tarball: file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz}
     version: 1.0.0-alpha.0
     engines: {node: '>=20'}
 
@@ -624,7 +624,7 @@ packages:
 
 snapshots:
 
-  '@codeg/extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp2.tgz': {}
+  '@codeg/extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
