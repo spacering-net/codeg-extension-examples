@@ -131,5 +131,16 @@ describe("fixture-refs", () => {
     expect(git(repo, "rev-parse", "refs/tags/fixtures/cp-7/light")).not.toBe(
       main
     )
+
+    // a branch checked out in a worktree is never moved, not even with --force
+    git(repo, "update-ref", "refs/heads/fixtures/cp-7-next", main)
+    const linked = mkdtempSync(join(tmpdir(), "fixture-refs-worktree-"))
+    scratch.push(linked)
+    rmSync(linked, { recursive: true, force: true })
+    git(repo, "worktree", "add", "-q", linked, "fixtures/cp-7-next")
+    const checkedOut = run(repo, "--force")
+    expect(checkedOut.status).toBe(1)
+    expect(checkedOut.stderr).toContain("checked out")
+    expect(git(repo, "rev-parse", "refs/heads/fixtures/cp-7-next")).toBe(main)
   })
 })

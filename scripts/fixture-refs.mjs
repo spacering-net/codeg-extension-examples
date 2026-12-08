@@ -68,12 +68,31 @@ function bumped(repo, commit, path, version) {
   return `${JSON.stringify(value, null, 2)}\n`
 }
 
-/** Points `ref` at `value`: skipped when it already does, refused when it points elsewhere unless `force`. */
+/** The branches (`refs/heads/…`) checked out in any worktree of `repo`. */
+function checkedOut(repo) {
+  return new Set(
+    git(repo, ["worktree", "list", "--porcelain"])
+      .split("\n")
+      .filter((line) => line.startsWith("branch "))
+      .map((line) => line.slice("branch ".length))
+  )
+}
+
+/**
+ * Points `ref` at `value`: skipped when it already does, refused when it
+ * points elsewhere unless `force`, and always refused for a branch checked
+ * out in a worktree (moving it would leave that worktree's files behind).
+ */
 function setRef(repo, ref, value, force, log) {
   const current = refValue(repo, ref)
   if (current === value) {
     log.push({ ref, value, action: "unchanged" })
     return
+  }
+  if (current && checkedOut(repo).has(ref)) {
+    throw new Error(
+      `${ref} is checked out in a worktree: switch that worktree away first`
+    )
   }
   if (current && !force) {
     throw new Error(
