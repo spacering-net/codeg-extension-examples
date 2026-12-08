@@ -15,7 +15,7 @@
     "ci": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "@codeg/extension": "file:../codeg-extension-sdk/.pack/codeg-extension-cp0.tgz"
+    "@codeg/extension": "file:../codeg-extension-sdk/.pack/codeg-extension-cp1.tgz"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
