@@ -63,6 +63,9 @@ describe("examples", () => {
           "prompt.before": "hooks:prompt",
           "permission.request": "hooks:permission",
           "hostTool.before": "hooks:hostTool",
+          "worktree.create.before": "hooks:workspace",
+          "workspace.open.before": "hooks:workspace",
+          "conversation.create.before": "hooks:workspace",
         }[hook.event]
         expect(capabilities.has(needed), `${name} ${hook.event}`).toBe(true)
       }
