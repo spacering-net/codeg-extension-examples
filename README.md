@@ -50,6 +50,17 @@ Its entries currently point at the checkpoint fixture branch
 (`…/<dir>/dist#fixtures/cp-0`); they are rewritten for each checkpoint and,
 after publishing, point at the `dist-v<version>` tags.
 
+## Fixture refs for end-to-end tests
+
+`node scripts/fixture-refs.mjs --cp <n>` adds what the end-to-end tests
+(codeg's `scripts/ext-fixtures`) use besides the checkpoint's
+`fixtures/cp-<n>` branch: the tags `fixtures/cp-<n>/light` (lightweight) and
+`fixtures/cp-<n>/annotated` on it, and a branch `fixtures/cp-<n>-next` (tag
+`fixtures/cp-<n>/next`) one commit later, where every built example is one
+patch version higher. It uses git's plumbing with a temporary index, so the
+working tree and the checked-out branch stay as they are; running it again
+changes nothing, and a ref moved by hand is only moved back with `--force`.
+
 ## Scripts
 
 | Script                                 | What                                                                                                                           |
