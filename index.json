@@ -66,10 +66,16 @@
         "zh-CN": "墨夜"
       },
       "description": {
-        "en": "A deep indigo dark theme with a matching terminal color scheme.",
-        "zh-CN": "深靛蓝色调的深色主题，附带配套的终端配色。"
+        "en": "A deep indigo theme for dark and light mode, with a matching terminal color scheme.",
+        "zh-CN": "深靛蓝色调的主题，深色、浅色模式都有配色，附带配套的终端配色。"
       },
       "versions": [
+        {
+          "version": "0.1.1",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/theme-dusk/dist#dist-v0.1.1"
+          }
+        },
         {
           "version": "0.1.0",
           "source": {

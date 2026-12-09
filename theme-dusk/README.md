@@ -1,6 +1,7 @@
 # Dusk (`codeg.theme-dusk`)
 
-A dark interface theme and a matching terminal color scheme.
+An interface theme for dark and light mode, and a matching terminal color
+scheme for both.
 
 What it demonstrates: a **purely declarative** extension. It has no
 `runtime`, runs no code, and is not a code extension: its consent covers only
