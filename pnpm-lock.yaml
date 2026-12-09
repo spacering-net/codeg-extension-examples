@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@spacering-net/codeg-extension':
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.1.0
+        version: 1.1.0
     devDependencies:
       '@types/node':
         specifier: ^20.17.0
@@ -293,8 +293,8 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@spacering-net/codeg-extension@1.0.0':
-    resolution: {integrity: sha512-DGwVzSEU3++cYPpKMT+10gRQzfZVD566mFbsOb/e3LP4qIwSax6trhk1dlg2bkJVNbUgEg3y8LHmr8MEqGmdRA==}
+  '@spacering-net/codeg-extension@1.1.0':
+    resolution: {integrity: sha512-3BXzG92vPBYvWpYODZt/OOVvMApYgwZmX3x+szrPFN7eyWBuKcJqZ4AUJih1CU811yZoAXgrp8hgTPpdkSvG4w==}
     engines: {node: '>=20'}
 
   '@standard-schema/spec@1.1.0':
@@ -757,7 +757,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@spacering-net/codeg-extension@1.0.0': {}
+  '@spacering-net/codeg-extension@1.1.0': {}
 
   '@standard-schema/spec@1.1.0': {}
 
