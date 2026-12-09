@@ -9,7 +9,7 @@ What it demonstrates:
   `codeg.nav.setBadge("board", n)`.
 - **iframe panel** (`ui: "frame"`, `ui/board.html`): the full-page board,
   drag to change status, "Dispatch to agent" on a card starts a conversation
-  (`@codeg/extension/frame`, `conversations/create` + `conversations/sendPrompt`).
+  (`@spacering-net/codeg-extension/frame`, `conversations/create` + `conversations/sendPrompt`).
 - **Declarative panel** (`panels/current-issue.json`): the right-hand panel
   shows the issue of the current branch (`git/head`), with json-render.
 - **Model tools**: `search-issues`, `get-issue`, `add-comment`, exposed to
@@ -27,10 +27,10 @@ What it demonstrates:
 | `src/index.ts`                         | the process: badge, hook, event, tools, panel requests                                                                                           |
 | `src/jira.ts`, `src/adf.ts`            | a small Jira Cloud REST v3 client (`fetch`, Basic auth with the API token), ADF ↔ text                                                           |
 | `src/config.ts`                        | the settings, issue keys, JQL                                                                                                                    |
-| `src/panel.ts`                         | the current-issue panel's spec, built with `@codeg/extension/spec`; `panels/current-issue.json` is its English version (a test keeps them equal) |
+| `src/panel.ts`                         | the current-issue panel's spec, built with `@spacering-net/codeg-extension/spec`; `panels/current-issue.json` is its English version (a test keeps them equal) |
 | `src/messages.ts`                      | English and Simplified Chinese texts                                                                                                             |
-| `src/ui/board.html`, `src/ui/board.ts` | the iframe board (`@codeg/extension/frame`), bundled into one file                                                                               |
-| `test/jira.test.ts`                    | the handlers against `@codeg/extension/testing`, Jira mocked                                                                                     |
+| `src/ui/board.html`, `src/ui/board.ts` | the iframe board (`@spacering-net/codeg-extension/frame`), bundled into one file                                                                               |
+| `test/jira.test.ts`                    | the handlers against `@spacering-net/codeg-extension/testing`, Jira mocked                                                                                     |
 
 Notes:
 

@@ -49,7 +49,7 @@ rejection, else the first allow).
 | ---------------------------- | ----------------------------------------------------- |
 | `src/index.ts`               | the hooks, today's count (status bar, storage, toast) |
 | `src/rules.ts`               | parsing the rules, extracting command lines, matching |
-| `test/command-guard.test.ts` | the hooks against `@codeg/extension/testing`          |
+| `test/command-guard.test.ts` | the hooks against `@spacering-net/codeg-extension/testing`          |
 
 `pnpm run build command-guard` assembles the installable package in
 `command-guard/dist/`.

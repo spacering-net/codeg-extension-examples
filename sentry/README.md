@@ -22,7 +22,7 @@ What it demonstrates:
 | `src/sentry.ts`                                  | a small Sentry API client (`fetch`, Bearer token), shared with the MCP server                                                      |
 | `src/mcp/protocol.ts`                            | the MCP server: a minimal stdio MCP (JSON-RPC per line) with `list-issues`, `get-issue`, `get-event`; no MCP SDK                   |
 | `src/mcp/server.ts`                              | its stdio wiring (`mcp/server.js` in the package)                                                                                  |
-| `src/panel.ts`                                   | the errors panel's spec, built with `@codeg/extension/spec`; `panels/errors.json` is its English version (a test keeps them equal) |
+| `src/panel.ts`                                   | the errors panel's spec, built with `@spacering-net/codeg-extension/spec`; `panels/errors.json` is its English version (a test keeps them equal) |
 | `src/messages.ts`                                | English and Simplified Chinese texts                                                                                               |
 | `test/sentry.test.ts`, `test/mcp-server.test.ts` | the handlers and the MCP protocol, Sentry mocked                                                                                   |
 

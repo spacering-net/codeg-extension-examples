@@ -2,7 +2,7 @@
 
 Official example extensions for [Codeg](https://codeg.ai), one per directory,
 plus the example index (`index.json`). Built with
-[`@codeg/extension`](https://www.npmjs.com/package/@codeg/extension).
+[`@spacering-net/codeg-extension`](https://www.npmjs.com/package/@spacering-net/codeg-extension).
 
 | Directory                          | Extension             | Shows                                                                                                   |
 | ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -32,7 +32,7 @@ and what the manifest points at, built with esbuild:
 So paths in a manifest are paths inside `dist/`. To try an example while
 developing, link its `dist/` folder: `codeg-cli extension dev jira/dist`.
 
-Each `dist/` also gets a `package.json` (`@codeg/extension-<directory>`, the
+Each `dist/` also gets a `package.json` (`@spacering-net/codeg-extension-<directory>`, the
 manifest's version, no `"type"`), so `npm publish jira/dist` publishes
 exactly the installable package. The repository's own `package.json` has no
 `"type": "module"` either: a linked `dist/` loads its CommonJS bundles as
@@ -70,7 +70,7 @@ changes nothing, and a ref moved by hand is only moved back with `--force`.
 | `pnpm test`                            | vitest (repository checks and each example's tests; set `CODEG_CLI` to a codeg-cli binary to also validate the built packages) |
 | `pnpm run ci`                          | all three                                                                                                                      |
 
-`@codeg/extension` is installed from a local pack of the SDK
+`@spacering-net/codeg-extension` is installed from a local pack of the SDK
 (`../codeg-extension-sdk/.pack/codeg-extension-cp<n>.tgz`) until it is
 published to npm.
 

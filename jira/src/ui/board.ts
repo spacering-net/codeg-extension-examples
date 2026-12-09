@@ -11,7 +11,7 @@
 // - Drag a card onto a column to move it; each card also has a "Move to"
 //   list, so it works from the keyboard.
 
-import { connect, type FrameClient } from "@codeg/extension/frame"
+import { connect, type FrameClient } from "@spacering-net/codeg-extension/frame"
 
 import type { BoardColumn, BoardData, DispatchPrompt } from "../index.js"
 import type { IssueSummary } from "../jira.js"

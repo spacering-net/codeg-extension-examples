@@ -23,7 +23,7 @@ import {
   type Codeg,
   type PromptAppend,
   type PromptBeforeOutput,
-} from "@codeg/extension"
+} from "@spacering-net/codeg-extension"
 
 import {
   assignedToMeJql,

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 
-import type { Capability } from "@codeg/extension"
-import { createTestHost, type TestHost } from "@codeg/extension/testing"
+import type { Capability } from "@spacering-net/codeg-extension"
+import { createTestHost, type TestHost } from "@spacering-net/codeg-extension/testing"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import sentry from "../src/index.js"

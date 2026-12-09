@@ -22,7 +22,7 @@ import {
   defineExtension,
   type Codeg,
   type SessionOpenOutput,
-} from "@codeg/extension"
+} from "@spacering-net/codeg-extension"
 
 import {
   bindingFor,

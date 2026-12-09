@@ -20,7 +20,7 @@ import {
   type PermissionDecision,
   type PermissionOption,
   type PermissionRequestOutput,
-} from "@codeg/extension"
+} from "@spacering-net/codeg-extension"
 
 import {
   commandsOfTerminal,

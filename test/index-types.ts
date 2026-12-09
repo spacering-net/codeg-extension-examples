@@ -2,7 +2,7 @@
 // index file's types are not part of the SDK's wire types (the index is read
 // by Codeg's installer only), so they are written here after Codeg's
 // `install/index.rs`.
-import type { LocalizedText, Manifest } from "@codeg/extension"
+import type { LocalizedText, Manifest } from "@spacering-net/codeg-extension"
 
 export type { Manifest }
 

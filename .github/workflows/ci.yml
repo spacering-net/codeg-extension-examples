@@ -1,6 +1,6 @@
 name: CI
 
-# Until @codeg/extension is published, package.json points at a local pack
+# Until @spacering-net/codeg-extension is published, package.json points at a local pack
 # of the SDK and this workflow cannot install; switch the dependency to the
 # npm version before pushing (plan §13).
 

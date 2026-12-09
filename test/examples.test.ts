@@ -3,8 +3,8 @@ import { readFileSync, readdirSync, existsSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import type { Capability, Extension } from "@codeg/extension"
-import { createTestHost } from "@codeg/extension/testing"
+import type { Capability, Extension } from "@spacering-net/codeg-extension"
+import { createTestHost } from "@spacering-net/codeg-extension/testing"
 import { describe, expect, it, vi } from "vitest"
 
 import commandGuard from "../command-guard/src/index.js"
@@ -104,7 +104,7 @@ describe("examples", () => {
     }
   )
 
-  it("each example's handlers run against @codeg/extension/testing", async () => {
+  it("each example's handlers run against @spacering-net/codeg-extension/testing", async () => {
     // No example may reach a real service from a test.
     vi.stubGlobal(
       "fetch",

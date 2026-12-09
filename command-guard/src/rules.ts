@@ -9,7 +9,7 @@
 //
 // A deny rule wins over an ask rule, whatever their order.
 
-import type { PermissionToolCall } from "@codeg/extension"
+import type { PermissionToolCall } from "@spacering-net/codeg-extension"
 
 export type RuleAction = "deny" | "ask"
 

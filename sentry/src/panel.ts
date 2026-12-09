@@ -14,7 +14,7 @@ import {
   state,
   type Spec,
   type UIElement,
-} from "@codeg/extension/spec"
+} from "@spacering-net/codeg-extension/spec"
 
 import type { Messages } from "./messages.js"
 

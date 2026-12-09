@@ -24,7 +24,7 @@
 // error with --strict. The checkpoint scripts commit every `*/dist` to the
 // `fixtures/cp-<n>` branch.
 //
-// Each `dist/` also gets a `package.json` (name `@codeg/extension-<example>`,
+// Each `dist/` also gets a `package.json` (name `@spacering-net/codeg-extension-<example>`,
 // the manifest's version, no "type", `files` listing every entry of dist/)
 // so that `npm publish <example>/dist` publishes exactly the package: npm's
 // tarball root `package/` is then the installable package (D87). It also
@@ -160,7 +160,7 @@ function writeDistPackageJson(name, manifest, outDir) {
       ? manifest.description.en
       : undefined
   const distPackage = {
-    name: `@codeg/extension-${name}`,
+    name: `@spacering-net/codeg-extension-${name}`,
     version: manifest.version,
     ...(description === undefined ? {} : { description }),
     license: "MIT",

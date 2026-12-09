@@ -5,8 +5,8 @@ import type {
   Manifest,
   PermissionOption,
   PermissionRequestInput,
-} from "@codeg/extension"
-import { createTestHost, type TestHost } from "@codeg/extension/testing"
+} from "@spacering-net/codeg-extension"
+import { createTestHost, type TestHost } from "@spacering-net/codeg-extension/testing"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import guard, { localDate } from "../src/index.js"
