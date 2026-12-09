@@ -171,7 +171,7 @@ function isBlockCount(value: unknown): value is BlockCount {
 }
 
 function activateGuard(codeg: Codeg): void {
-  const t = textsFor(codeg.locale)
+  let t = textsFor(codeg.locale)
 
   const readSettings = (
     values: Readonly<Record<string, unknown>>
@@ -214,6 +214,13 @@ function activateGuard(codeg: Codeg): void {
           : t.tooltip,
     })
   }
+
+  // Codeg's interface language changed: the status bar says it again in
+  // the new one.
+  codeg.onDidChangeLocale((locale) => {
+    t = textsFor(locale)
+    show()
+  })
 
   /** Starts a new day's count when the date changed; whether it did. */
   const rollOver = (): boolean => {

@@ -155,7 +155,7 @@ function fixPrompt(
 }
 
 function activateSentry(codeg: Codeg): void {
-  const m: Messages = messagesFor(codeg.locale)
+  let m: Messages = messagesFor(codeg.locale)
 
   const readSettings = (
     values: Readonly<Record<string, unknown>>
@@ -265,6 +265,13 @@ function activateSentry(codeg: Codeg): void {
       })
     }
   }
+
+  // Codeg's interface language changed: later answers use the new one, and
+  // the status bar says it again.
+  codeg.onDidChangeLocale((locale) => {
+    m = messagesFor(locale)
+    void refreshStatus()
+  })
 
   // ---- the errors panel -----------------------------------------------------
 

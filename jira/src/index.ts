@@ -231,7 +231,11 @@ function joinWithin(
 }
 
 function activateJira(codeg: Codeg): void {
-  const m: Messages = messagesFor(codeg.locale)
+  let m: Messages = messagesFor(codeg.locale)
+  // Codeg's interface language changed: later answers use the new one.
+  codeg.onDidChangeLocale((locale) => {
+    m = messagesFor(locale)
+  })
   let config: JiraConfig | undefined = readConfig(codeg.settings.initial)
   let client: JiraClient | undefined =
     config === undefined ? undefined : new JiraClient(config)

@@ -240,6 +240,20 @@ describe("command-guard", () => {
     expect(host.statusBar.get("blocked-today")?.text).toBe("2 blocked today")
   })
 
+  it("says the count again in a new interface language", async () => {
+    const host = await loadGuard({ rules: RULES })
+    await vi.waitFor(() => {
+      expect(host.statusBar.get("blocked-today")?.text).toBe("0 blocked today")
+    })
+    await host.setLocale("zh-CN")
+    await vi.waitFor(() => {
+      expect(host.statusBar.get("blocked-today")?.text).toBe("今日拦截 0")
+    })
+    // Blocks counted afterwards are said in it too.
+    await host.runHook("permission.request", shellRequest("rm -rf /"))
+    expect(host.statusBar.get("blocked-today")?.text).toBe("今日拦截 1")
+  })
+
   it("the count resets on a new day", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date(2026, 11, 7, 23, 58))
