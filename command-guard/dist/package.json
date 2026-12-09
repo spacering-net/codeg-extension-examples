@@ -1,0 +1,15 @@
+{
+  "name": "@spacering-net/codeg-extension-command-guard",
+  "version": "0.1.0",
+  "description": "Denies dangerous commands, or hands them to you, before an agent runs them.",
+  "license": "MIT",
+  "keywords": [
+    "codeg",
+    "codeg-extension"
+  ],
+  "files": [
+    "README.md",
+    "codeg-extension.json",
+    "dist"
+  ]
+}
