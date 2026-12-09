@@ -1,0 +1,17 @@
+{
+  "name": "@spacering-net/codeg-extension-jira",
+  "version": "0.1.1",
+  "description": "Jira board in the sidebar, the current branch's issue beside the chat, and issue tools for agents.",
+  "license": "MIT",
+  "keywords": [
+    "codeg",
+    "codeg-extension"
+  ],
+  "files": [
+    "README.md",
+    "codeg-extension.json",
+    "dist",
+    "panels",
+    "ui"
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "format": 1,
+  "id": "codeg.jira",
+  "version": "0.1.1",
+  "codeg": ">=0.52.0",
+  "api": 1,
+  "title": {
+    "en": "Jira",
+    "zh-CN": "Jira 看板"
+  },
+  "description": {
+    "en": "Jira board in the sidebar, the current branch's issue beside the chat, and issue tools for agents.",
+    "zh-CN": "侧栏里的 Jira 看板、聊天旁显示当前分支对应的 issue，并给 agent 提供 issue 工具。"
+  },
+  "icon": "kanban",
+  "runtime": {
+    "node": ">=20",
+    "main": "dist/index.js"
+  },
+  "capabilities": [
+    "conversations:read",
+    "conversations:write",
+    "folders:read",
+    "notify",
+    "hooks:prompt",
+    "events:turn"
+  ],
+  "contributes": {
+    "settings": {
+      "version": 1,
+      "fields": [
+        {
+          "key": "siteUrl",
+          "type": "string",
+          "title": {
+            "en": "Jira site URL",
+            "zh-CN": "Jira 站点地址"
+          },
+          "placeholder": {
+            "en": "https://your-team.atlassian.net",
+            "zh-CN": "https://your-team.atlassian.net"
+          },
+          "required": true
+        },
+        {
+          "key": "email",
+          "type": "string",
+          "title": {
+            "en": "Account email",
+            "zh-CN": "账号邮箱"
+          },
+          "description": {
+            "en": "The Atlassian account the API token belongs to.",
+            "zh-CN": "API 令牌所属的 Atlassian 账号。"
+          },
+          "required": true
+        },
+        {
+          "key": "apiToken",
+          "type": "string",
+          "title": {
+            "en": "API token",
+            "zh-CN": "API 令牌"
+          },
+          "description": {
+            "en": "Create one at id.atlassian.com under Security, API tokens.",
+            "zh-CN": "在 id.atlassian.com 的「安全性 → API 令牌」里创建。"
+          },
+          "secret": true,
+          "required": true
+        },
+        {
+          "key": "projectKey",
+          "type": "string",
+          "title": {
+            "en": "Project key",
+            "zh-CN": "项目键"
+          },
+          "description": {
+            "en": "The board shows this project, e.g. PROJ.",
+            "zh-CN": "看板显示这个项目，例如 PROJ。"
+          },
+          "placeholder": {
+            "en": "PROJ",
+            "zh-CN": "PROJ"
+          },
+          "required": true
+        },
+        {
+          "key": "commentOnTurnCompleted",
+          "type": "boolean",
+          "title": {
+            "en": "Comment the conclusion back when a turn completes",
+            "zh-CN": "回合结束后把结论评论回 issue"
+          },
+          "description": {
+            "en": "For conversations started from an issue, post the agent's final reply as a comment on that issue.",
+            "zh-CN": "从 issue 派出的会话，回合结束后把 agent 的最后回复作为评论发到该 issue。"
+          },
+          "default": false
+        }
+      ]
+    },
+    "tools": [
+      {
+        "id": "search-issues",
+        "description": {
+          "en": "Search Jira issues with JQL. Returns key, summary, status and assignee for each match.",
+          "zh-CN": "用 JQL 搜索 Jira issue，返回每条结果的编号、标题、状态和经办人。"
+        },
+        "input": {
+          "type": "object",
+          "properties": {
+            "jql": {
+              "type": "string",
+              "description": "JQL query, e.g. project = PROJ AND status = \"In Progress\"."
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          "required": ["jql"],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": { "type": "string" },
+                  "summary": { "type": "string" },
+                  "status": { "type": "string" },
+                  "assignee": { "type": ["string", "null"] }
+                },
+                "required": ["key", "summary", "status"]
+              }
+            },
+            "total": { "type": "integer" }
+          },
+          "required": ["issues"]
+        }
+      },
+      {
+        "id": "get-issue",
+        "description": {
+          "en": "Read one Jira issue: summary, description, status, assignee and recent comments.",
+          "zh-CN": "读取一条 Jira issue：标题、描述、状态、经办人和最近的评论。"
+        },
+        "input": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]+-[0-9]+$",
+              "description": "Issue key, e.g. PROJ-123."
+            }
+          },
+          "required": ["key"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "add-comment",
+        "description": {
+          "en": "Add a comment to a Jira issue.",
+          "zh-CN": "给 Jira issue 添加一条评论。"
+        },
+        "input": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]+-[0-9]+$",
+              "description": "Issue key, e.g. PROJ-123."
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Comment text (Markdown)."
+            }
+          },
+          "required": ["key", "body"],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "board",
+        "title": {
+          "en": "Jira",
+          "zh-CN": "Jira 看板"
+        },
+        "icon": "kanban",
+        "placements": ["page"],
+        "nav": {
+          "badge": true
+        },
+        "ui": "frame",
+        "entry": "ui/board.html"
+      },
+      {
+        "id": "current-issue",
+        "title": {
+          "en": "Issue",
+          "zh-CN": "当前 Issue"
+        },
+        "icon": "ticket",
+        "placements": ["workspace"],
+        "ui": "declarative",
+        "entry": "panels/current-issue.json"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "prompt.before",
+        "onError": "pass",
+        "timeoutMs": 3000
+      }
+    ],
+    "events": ["turn.completed"]
+  }
+}

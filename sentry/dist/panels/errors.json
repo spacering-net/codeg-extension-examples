@@ -1,0 +1,289 @@
+{
+  "root": "panel",
+  "elements": {
+    "panel": {
+      "type": "Card",
+      "props": {
+        "title": "Production errors"
+      },
+      "children": ["body"]
+    },
+    "body": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "toolbar",
+        "notice",
+        "failure",
+        "list",
+        "handoff",
+        "handoffFailure"
+      ]
+    },
+    "toolbar": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm",
+        "align": "center",
+        "justify": "between"
+      },
+      "children": ["scope", "refresh"]
+    },
+    "scope": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$state": "/view/scope"
+        },
+        "variant": "muted"
+      }
+    },
+    "refresh": {
+      "type": "Button",
+      "props": {
+        "label": "Refresh",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.request",
+          "params": {
+            "name": "load",
+            "resultPath": "/view"
+          }
+        }
+      }
+    },
+    "notice": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/view/title"
+        },
+        "message": {
+          "$state": "/view/message"
+        },
+        "type": "info"
+      },
+      "visible": {
+        "$or": [
+          {
+            "$state": "/view/status",
+            "eq": "idle"
+          },
+          {
+            "$state": "/view/status",
+            "eq": "empty"
+          },
+          {
+            "$state": "/view/status",
+            "eq": "unconfigured"
+          }
+        ]
+      }
+    },
+    "failure": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/view/title"
+        },
+        "message": {
+          "$state": "/view/message"
+        },
+        "type": "error"
+      },
+      "visible": {
+        "$state": "/view/status",
+        "eq": "error"
+      }
+    },
+    "list": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": ["row"],
+      "repeat": {
+        "statePath": "/view/items",
+        "key": "id"
+      },
+      "visible": {
+        "$state": "/view/status",
+        "eq": "ok"
+      }
+    },
+    "row": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": ["rowHead", "rowDetail", "rowActions"]
+    },
+    "rowHead": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm",
+        "align": "center"
+      },
+      "children": ["rowId", "rowTitle"]
+    },
+    "rowId": {
+      "type": "Badge",
+      "props": {
+        "text": {
+          "$item": "shortId"
+        },
+        "variant": "outline"
+      }
+    },
+    "rowTitle": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$item": "title"
+        }
+      }
+    },
+    "rowDetail": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$item": "detail"
+        },
+        "variant": "muted"
+      }
+    },
+    "rowActions": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": ["rowOpen", "rowFix"]
+    },
+    "rowOpen": {
+      "type": "Button",
+      "props": {
+        "label": "Open in Sentry",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.openUrl",
+          "params": {
+            "url": {
+              "$item": "permalink"
+            }
+          }
+        }
+      }
+    },
+    "rowFix": {
+      "type": "Button",
+      "props": {
+        "label": "Hand to agent",
+        "variant": "primary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.request",
+          "params": {
+            "name": "fix",
+            "input": {
+              "$item": "id"
+            },
+            "resultPath": "/handoff"
+          }
+        }
+      }
+    },
+    "handoff": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": ["handoffNote", "handoffOpen"],
+      "visible": {
+        "$state": "/handoff/status",
+        "eq": "sent"
+      }
+    },
+    "handoffNote": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/handoff/title"
+        },
+        "message": {
+          "$state": "/handoff/message"
+        },
+        "type": "success"
+      }
+    },
+    "handoffOpen": {
+      "type": "Button",
+      "props": {
+        "label": "Open the conversation",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.openConversation",
+          "params": {
+            "conversationId": {
+              "$state": "/handoff/conversationId"
+            }
+          }
+        }
+      }
+    },
+    "handoffFailure": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/handoff/title"
+        },
+        "message": {
+          "$state": "/handoff/message"
+        },
+        "type": "error"
+      },
+      "visible": {
+        "$or": [
+          {
+            "$state": "/handoff/status",
+            "eq": "denied"
+          },
+          {
+            "$state": "/handoff/status",
+            "eq": "error"
+          }
+        ]
+      }
+    }
+  },
+  "state": {
+    "view": {
+      "status": "idle",
+      "title": "Sentry",
+      "message": "Refresh to list the unresolved errors of the last 24 hours.",
+      "scope": "",
+      "items": []
+    },
+    "handoff": {
+      "status": "idle",
+      "conversationId": null,
+      "title": "",
+      "message": ""
+    }
+  }
+}

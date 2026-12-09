@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jira</title>
+    <style>
+      /* Codeg's theme arrives as CSS variables (applyTheme); the fallbacks
+         keep the board readable before it does. */
+      :root {
+        color-scheme: light dark;
+        --board-gap: 12px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--background, #fff);
+        color: var(--foreground, #111);
+        font:
+          13px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Noto Sans",
+          "PingFang SC",
+          "Microsoft YaHei";
+      }
+      #app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border, #ddd);
+      }
+      header h1 {
+        margin: 0 8px 0 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      header .spacer {
+        flex: 1;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted-foreground, #666);
+      }
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        background: var(--background, #fff);
+        border: 1px solid var(--input, var(--border, #ccc));
+        border-radius: calc(var(--radius, 8px) - 2px);
+        padding: 3px 8px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--primary, #333);
+        color: var(--primary-foreground, #fff);
+        border-color: transparent;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      .card:focus-visible {
+        outline: 2px solid var(--ring, #888);
+        outline-offset: 1px;
+      }
+      #status {
+        padding: 6px 14px;
+        color: var(--muted-foreground, #666);
+        min-height: 1.45em;
+      }
+      #status.error {
+        color: var(--destructive, #c00);
+      }
+      #columns {
+        flex: 1;
+        display: flex;
+        gap: var(--board-gap);
+        padding: 4px 14px 14px;
+        overflow-x: auto;
+        align-items: flex-start;
+      }
+      .column {
+        flex: 0 0 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 100%;
+        padding: 8px;
+        border-radius: var(--radius, 8px);
+        background: var(--muted, #f4f4f5);
+      }
+      .column.over {
+        outline: 2px dashed var(--primary, #333);
+      }
+      .column h2 {
+        margin: 0;
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: var(--muted-foreground, #666);
+      }
+      .cards {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow-y: auto;
+        min-height: 40px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: calc(var(--radius, 8px) - 2px);
+        border: 1px solid var(--border, #ddd);
+        background: var(--card, #fff);
+        color: var(--card-foreground, inherit);
+        cursor: grab;
+      }
+      .card.busy {
+        opacity: 0.6;
+      }
+      .card .key {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted-foreground, #666);
+      }
+      .card .assignee {
+        font-size: 12px;
+        color: var(--muted-foreground, #666);
+      }
+      .card .actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .empty {
+        padding: 24px 14px;
+        color: var(--muted-foreground, #666);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+  <script>"use strict";(()=>{var se=Object.defineProperty;var ne=(s,e,t)=>e in s?se(s,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):s[e]=t;var m=(s,e,t)=>ne(s,typeof e!="symbol"?e+"":e,t);var d={ParseError:-32700,InvalidRequest:-32600,MethodNotFound:-32601,InvalidParams:-32602,InternalError:-32603,CapabilityDenied:-32001,NotFound:-32002,Conflict:-32003,Unavailable:-32004,Timeout:-32005,RateLimited:-32006,InvalidState:-32007},oe={[-32700]:"parse_error",[-32600]:"invalid_request",[-32601]:"method_not_found",[-32602]:"invalid_params",[-32603]:"internal_error",[-32001]:"capability_denied",[-32002]:"not_found",[-32003]:"conflict",[-32004]:"unavailable",[-32005]:"timeout",[-32006]:"rate_limited",[-32007]:"invalid_state"};var u=class s extends Error{constructor(t,o,n){super(o);m(this,"code");m(this,"data");this.name="CodegError",this.code=t,this.data=n}get codeName(){return oe[this.code]??"error"}is(t){return this.code===t}toJSON(){return this.data===void 0?{code:this.code,message:this.message}:{code:this.code,message:this.message,data:this.data}}static fromJSON(t){return new s(t.code,t.message,t.data)}};var P={jsonrpc:"2.0",framing:"ndjson",maxMessageBytes:4194304};var M={version:1,bootstrapElementId:"codeg-frame-bootstrap",helloType:"codeg-frame-hello",maxHeight:1e4};var re=1024,z="$/cancelRequest",N=class{constructor(e){m(this,"reason");this.reason=e}};function H(s){return typeof s=="number"?`n:${s}`:`s:${s}`}function L(s){return typeof s=="string"||typeof s=="number"&&Number.isSafeInteger(s)}function O(s){return s!==null&&typeof s=="object"&&!Array.isArray(s)}function U(s){if(s.reason!==void 0)return s.reason;let e=new Error("the call was aborted");return e.name="AbortError",e}function K(s){if(s instanceof u)return s.toJSON();let e=s instanceof Error?s.message:typeof s=="string"?s:"the handler failed";return{code:d.InternalError,message:e||"internal error"}}var R=class{constructor(e,t){m(this,"channel");m(this,"maxMessageBytes");m(this,"onProtocolError");m(this,"nextId",1);m(this,"pending",new Map);m(this,"cancelled",new Set);m(this,"incoming",new Map);m(this,"requestHandlers",new Map);m(this,"notificationHandlers",new Map);m(this,"closeListeners",[]);m(this,"closedWith");this.channel=e,this.maxMessageBytes=t?.maxMessageBytes??P.maxMessageBytes,this.onProtocolError=t?.onProtocolError??(()=>{}),e.onMessage(o=>this.receive(o)),e.onClose(()=>this.close({code:d.Unavailable,message:"the connection closed"}))}get closed(){return this.closedWith!==void 0}request(e,t,o){let n=o?.signal;if(n?.aborted)return Promise.reject(U(n));if(this.closedWith!==void 0)return Promise.reject(u.fromJSON(this.closedWith));let r=this.nextId++,a=H(r);return new Promise((i,f)=>{let p,b=k=>{if(this.pending.has(a)){if(this.pending.delete(a),y.cleanup(),this.cancelled.add(a),this.cancelled.size>re){let w=this.cancelled.values().next().value;w!==void 0&&this.cancelled.delete(w)}try{this.notify(z,{id:r})}catch(w){this.onProtocolError(w)}f(k)}},I=()=>{n!==void 0&&b(U(n))},y={method:e,resolve:i,reject:f,cleanup:()=>{p!==void 0&&clearTimeout(p),n?.removeEventListener("abort",I)}};this.pending.set(a,y);let S=t===void 0?{jsonrpc:"2.0",id:r,method:e}:{jsonrpc:"2.0",id:r,method:e,params:t};n?.addEventListener("abort",I,{once:!0});let x=o?.timeoutMs;x!==void 0&&(p=setTimeout(()=>{b(new u(d.Timeout,`\`${e}\` got no answer within ${x} ms`))},x));let C=k=>{this.pending.get(a)===y&&(this.pending.delete(a),y.cleanup(),f(k))};try{this.write(S,C)}catch(k){C(k)}})}notify(e,t){if(this.closedWith!==void 0)throw u.fromJSON(this.closedWith);this.write(t===void 0?{jsonrpc:"2.0",method:e}:{jsonrpc:"2.0",method:e,params:t})}onRequest(e,t){this.requestHandlers.set(e,t)}onNotification(e,t){this.notificationHandlers.set(e,t)}onClose(e){this.closedWith!==void 0?e():this.closeListeners.push(e)}close(e){if(this.closedWith!==void 0)return;let t=e??{code:d.Unavailable,message:"the connection closed"};this.closedWith=t;let o=[...this.pending.values()];this.pending.clear();for(let n of o)n.cleanup(),n.reject(u.fromJSON(t));for(let n of this.incoming.values())n.abort(u.fromJSON(t));this.incoming.clear();try{this.channel.close()}catch(n){this.onProtocolError(n)}for(let n of this.closeListeners.splice(0))try{n()}catch(r){this.onProtocolError(r)}}write(e,t){le(e,this.maxMessageBytes);let o=this.channel.send(e);Promise.resolve(o).catch(n=>{this.onProtocolError(n),t?.(n)})}receive(e){if(this.closedWith===void 0){if(e instanceof N){this.respondError(null,{code:d.ParseError,message:`not JSON: ${e.reason}`});return}if(!O(e)){this.respondError(null,{code:d.InvalidRequest,message:"a message must be a JSON object"});return}"method"in e?this.receiveCall(e):"result"in e||"error"in e?this.receiveResponse(e):this.respondError(null,{code:d.InvalidRequest,message:"a message needs `method`, `result` or `error`"})}}receiveCall(e){let t="id"in e&&e.id!==null&&e.id!==void 0,o=t&&L(e.id)?e.id:null;if(e.jsonrpc!==P.jsonrpc){this.invalid(t,o,'`jsonrpc` must be "2.0"');return}if(typeof e.method!="string"){this.invalid(t,o,"`method` must be a string");return}if(!t){if("id"in e&&e.id===null){this.respondError(null,{code:d.InvalidRequest,message:"a request's `id` must not be null"});return}this.receiveNotification(e.method,e.params);return}if(o===null){this.respondError(null,{code:d.InvalidRequest,message:"`id` must be an integer or a string"});return}this.receiveRequest(o,e.method,e.params)}invalid(e,t,o){e?this.respondError(t,{code:d.InvalidRequest,message:o}):this.onProtocolError(new u(d.InvalidRequest,o))}receiveNotification(e,t){if(e===z){let n=O(t)?t.id:void 0;L(n)&&this.incoming.get(H(n))?.abort(new u(d.Timeout,"the request was cancelled"));return}let o=this.notificationHandlers.get(e);if(o!==void 0)try{let n=o(t);Promise.resolve(n).catch(r=>this.onProtocolError(r))}catch(n){this.onProtocolError(n)}}async receiveRequest(e,t,o){let n=H(e);if(this.incoming.has(n)){this.respondError(e,{code:d.InvalidRequest,message:`request id ${JSON.stringify(e)} is already in use`});return}let r=this.requestHandlers.get(t);if(r===void 0){this.respondError(e,{code:d.MethodNotFound,message:`unknown method \`${t}\``});return}let a=new AbortController;this.incoming.set(n,a);let i;try{let f=await r(o,a.signal);i={ok:!0,result:f===void 0?null:f}}catch(f){i={ok:!1,error:K(f)}}if(this.incoming.get(n)===a)if(this.incoming.delete(n),i.ok)try{this.write({jsonrpc:"2.0",id:e,result:i.result})}catch(f){this.respondError(e,K(f))}else this.respondError(e,i.error)}receiveResponse(e){let t=e.id;if(!L(t)){this.onProtocolError(new u(d.InvalidRequest,`a response without a usable id: ${V(e.error??e.result)}`));return}let o=H(t),n=this.pending.get(o);if(n===void 0){this.cancelled.delete(o)||this.onProtocolError(new u(d.InvalidRequest,`a response to id ${JSON.stringify(t)}, which is not waiting`));return}this.pending.delete(o),n.cleanup(),"error"in e&&e.error!==void 0?n.reject(u.fromJSON(ie(e.error))):n.resolve(e.result===void 0?null:e.result)}respondError(e,t){if(this.closedWith===void 0)try{this.write({jsonrpc:"2.0",id:e,error:t})}catch(o){this.onProtocolError(o)}}};function ie(s){if(O(s)&&typeof s.code=="number"){let e=typeof s.message=="string"?s.message:"";return"data"in s&&s.data!==void 0?{code:s.code,message:e,data:s.data}:{code:s.code,message:e}}return{code:d.InternalError,message:`malformed error object: ${V(s)}`}}function V(s){try{return JSON.stringify(s)??String(s)}catch{return String(s)}}function ae(s){let e=0;for(let t=0;t<s.length;t++){let o=s.charCodeAt(t);if(o<128)e+=1;else if(o<2048)e+=2;else if(o>=55296&&o<=56319&&t+1<s.length){let n=s.charCodeAt(t+1);n>=56320&&n<=57343?(e+=4,t++):e+=3}else e+=3}return e}function de(s,e){let t;try{t=JSON.stringify(s)}catch(o){throw new u(d.InternalError,`a protocol message could not be serialized: ${o instanceof Error?o.message:String(o)}`)}if(t===void 0)throw new u(d.InternalError,"a protocol message could not be serialized");if(t.length*3>e){let o=ae(t);if(o>e)throw new u(d.InvalidRequest,`a protocol message of ${o} bytes exceeds the ${e}-byte limit`,{size:o,limit:e})}return t}function le(s,e){de(s,e)}var ce=1e4;function E(s){return s!==null&&typeof s=="object"&&!Array.isArray(s)}function ue(s){let e=s??globalThis.document,o=(e===void 0?null:e.getElementById(M.bootstrapElementId))?.textContent??"";if(o.trim()==="")throw new u(d.Unavailable,`no Codeg frame bootstrap (#${M.bootstrapElementId}) in this document; is it shown in a Codeg iframe panel?`);let n;try{n=JSON.parse(o)}catch{throw new u(d.InvalidParams,"the Codeg frame bootstrap is not JSON")}if(!E(n)||typeof n.version!="number"||typeof n.credential!="string"||n.credential==="")throw new u(d.InvalidParams,"the Codeg frame bootstrap needs a version and a credential");return{version:n.version,credential:n.credential}}function fe(s){let e=[],t=!1,o=()=>{if(!t){t=!0;for(let n of e.splice(0))n()}};return{send(n){if(t)throw new u(d.Unavailable,"the panel's port is closed");s.postMessage(n)},onMessage(n){s.addEventListener("message",r=>{n(r.data)}),s.addEventListener("close",()=>o()),s.start()},onClose(n){t?n():e.push(n)},close(){t||(s.close(),o())}}}function Q(s){return new Promise((e,t)=>{let o=s?.document??globalThis.document,n=ue(o),r=s?.parent??(typeof window>"u"?void 0:window.parent);if(r==null)throw new u(d.Unavailable,"no parent window to connect to; is this document shown in a Codeg iframe panel?");let i=(s?.applyTheme??!0)&&o!==void 0?o.documentElement:void 0,f=new MessageChannel,p=new R(fe(f.port1)),b,I,y=!1,S=new Set,x=new Set,C=s?.timeoutMs??ce,k=setTimeout(()=>{t(new u(d.Timeout,`Codeg did not accept the panel's port within ${C} ms (no frame/ready)`)),p.close()},C);p.onClose(()=>{b===void 0&&(clearTimeout(k),t(new u(d.Unavailable,"the panel's port closed before Codeg accepted it")))});let w=()=>new u(d.Unavailable,"the panel's port was revoked"),$=(c,l)=>{let g={fn:l};return c.add(g),{dispose(){c.delete(g)}}},B=c=>{if(y||p.closed)return;let l=Number.isFinite(c)?Math.min(M.maxHeight,Math.max(0,Math.ceil(c))):0;try{p.notify("frame/resize",{height:l})}catch{}},X=c=>({api:c.api,instance:c.instance,panel:c.panel,frameId:c.frameId,methods:Object.freeze([...c.methods]),get context(){return I??c.context},get revoked(){return y},request(l,g,v){return y?Promise.reject(w()):p.request("frame/request",g===void 0?{name:l}:{name:l,input:g},v)},call(l,g,v){return y?Promise.reject(w()):c.methods.includes(l)?p.request(l,g??{},v):Promise.reject(new u(d.CapabilityDenied,`this panel may not call \`${l}\` (not in the methods Codeg allowed for it)`))},has(l){return!y&&c.methods.includes(l)},onContext(l){return $(S,l)},onRevoked(l){return $(x,l)},requestResize:B,autoResize(l){let g=o?.body??void 0,v=l===void 0||l===o?.documentElement||l===g,T=v?g:l;if(T==null)return{dispose:()=>{}};let ee=()=>v?me(T,o):he(T),te=ve(),D=()=>{let J=te.next(ee(),Date.now());J!==null&&B(J)},j=pe(o);if(D(),typeof ResizeObserver>"u")return{dispose:j};let W=new ResizeObserver(D);return W.observe(T),{dispose(){W.disconnect(),j()}}},close(){p.close()}});p.onNotification("frame/ready",c=>{if(b!==void 0)return;let l=()=>{clearTimeout(k),t(new u(d.InvalidParams,"a malformed frame/ready")),p.close()};if(!E(c)||!E(c.context)||!E(c.context.theme)||!E(c.context.theme.variables)||!Array.isArray(c.methods)||typeof c.panel!="string"){l();return}let g=c,v;try{i!==void 0&&Y(g.context,i),v=X(g)}catch{l();return}b=g,I=g.context,clearTimeout(k),e(v)}),p.onNotification("frame/context",c=>{if(b===void 0||y||!E(c))return;let l=c;I=l,i!==void 0&&Y(l,i);for(let{fn:g}of[...S])try{g(l)}catch(v){console.error(v)}}),p.onNotification("frame/revoked",c=>{if(y)return;y=!0;let l=E(c)?c:{reason:"closed"};for(let{fn:g}of[...x])try{g(l)}catch(v){console.error(v)}p.close({code:d.Unavailable,message:"the panel's port was revoked"})});let Z={type:M.helloType,version:M.version,credential:n.credential};r.postMessage(Z,"*",[f.port2])})}function me(s,e){let t=e?.defaultView??void 0,o=t?.scrollY??e?.documentElement?.scrollTop??0,n=0;try{let r=t?.getComputedStyle(s).marginBottom;n=r===void 0?0:Number.parseFloat(r)||0}catch{}return s.getBoundingClientRect().bottom+o+n}function he(s){return Math.max(s.getBoundingClientRect().height,s.scrollHeight)}var _=new WeakMap;function pe(s){let e=s?.documentElement?.style;if(e==null)return()=>{};let t=_.get(e);t===void 0&&(t={count:0,value:e.getPropertyValue("scrollbar-gutter"),priority:e.getPropertyPriority("scrollbar-gutter")},_.set(e,t),e.setProperty("scrollbar-gutter","stable")),t.count+=1;let o=t,n=!1;return()=>{n||(n=!0,o.count-=1,!(o.count>0)&&(_.delete(e),o.value===""?e.removeProperty("scrollbar-gutter"):e.setProperty("scrollbar-gutter",o.value,o.priority)))}}var ge=250,ye=3;function ve(){let s,e,t=[],o=!1;return{next(n,r){if(!Number.isFinite(n))return null;let a=Math.max(0,Math.ceil(n));if(a===s)return null;if(s!==void 0&&a===e){if(o)return null;if(t=t.filter(i=>r-i<ge),t.push(r),t.length>=ye){o=!0;let i=Math.max(a,s);return i===s?null:(e=s,s=i,i)}}else t=s===void 0||o?[]:[r],o=!1;return e=s,s=a,a}}}var G=new WeakMap;function Y(s,e){let t=e??globalThis.document?.documentElement;if(t===void 0)return;let o=s.theme.variables,n=G.get(t)??new Set,r=new Set;for(let[i,f]of Object.entries(o))!i.startsWith("--")||typeof f!="string"||(t.style.setProperty(i,f),r.add(i));for(let i of n)r.has(i)||t.style.removeProperty(i);G.set(t,r);let a=s.theme.mode==="dark";t.classList.toggle("dark",a),t.style.setProperty("color-scheme",a?"dark":"light")}var ke="claude_code",be={title:"Jira",folder:"Folder",noFolder:"No folder",refresh:"Refresh",loading:"Loading\u2026",loaded:s=>`${s} issues`,moveTo:"Move to",moving:(s,e)=>`Moving ${s} to ${e}\u2026`,send:"Send to agent",sending:s=>`Starting a conversation for ${s}\u2026`,sent:s=>`${s} was sent to an agent.`,denied:s=>`The prompt was refused: ${s}`,unassigned:"Unassigned",pickFolder:"Pick the workspace folder the agent should work in.",empty:"No issues.",connectFailed:"This page only works inside Codeg."},we={title:"Jira \u770B\u677F",folder:"\u76EE\u5F55",noFolder:"\u6CA1\u6709\u76EE\u5F55",refresh:"\u5237\u65B0",loading:"\u52A0\u8F7D\u4E2D\u2026",loaded:s=>`\u5171 ${s} \u4E2A issue`,moveTo:"\u79FB\u5230",moving:(s,e)=>`\u6B63\u5728\u628A ${s} \u79FB\u5230\u300C${e}\u300D\u2026`,send:"\u6D3E\u7ED9 agent",sending:s=>`\u6B63\u5728\u4E3A ${s} \u65B0\u5F00\u4F1A\u8BDD\u2026`,sent:s=>`\u5DF2\u628A ${s} \u6D3E\u7ED9 agent\u3002`,denied:s=>`\u63D0\u793A\u8BCD\u88AB\u62D2\u7EDD\uFF1A${s}`,unassigned:"\u672A\u5206\u914D",pickFolder:"\u8BF7\u9009\u62E9 agent \u5DE5\u4F5C\u7684\u5DE5\u4F5C\u533A\u76EE\u5F55\u3002",empty:"\u6CA1\u6709 issue\u3002",connectFailed:"\u8FD9\u4E2A\u9875\u9762\u53EA\u80FD\u5728 Codeg \u91CC\u6253\u5F00\u3002"};function F(s){return s==="zh-CN"?we:be}function q(s){return s instanceof Error?s.message:String(s)}function h(s,e,t){let o=document.createElement(s);return e!==void 0&&(o.className=e),t!==void 0&&(o.textContent=t),o}var A=class{constructor(e,t){m(this,"client",e);m(this,"root",t);m(this,"state",{data:void 0,folders:[],pickedFolder:void 0,busy:new Set});m(this,"t");m(this,"header",h("header"));m(this,"status",h("div"));m(this,"columns",h("div"));m(this,"folderSelect",h("select"));m(this,"refreshButton",h("button"));this.t=F(e.context.locale),this.status.id="status",this.status.setAttribute("role","status"),this.columns.id="columns",this.folderSelect.addEventListener("change",()=>{this.state.pickedFolder=this.folderSelect.value||void 0}),this.refreshButton.type="button",this.refreshButton.addEventListener("click",()=>{this.load()}),this.root.replaceChildren(this.header,this.status,this.columns),this.renderHeader(),e.onContext(o=>{let n=F(o.locale);n!==this.t&&(this.t=n,this.renderHeader(),this.renderColumns()),this.state.pickedFolder===void 0&&this.renderFolders()})}say(e,t=!1){this.status.textContent=e,this.status.classList.toggle("error",t)}folderId(){return this.state.pickedFolder??this.client.context.workspace?.folderId??this.state.folders[0]?.id}renderHeader(){let e=h("h1",void 0,this.state.data?.projectKey?`${this.t.title} \xB7 ${this.state.data.projectKey}`:this.t.title),t=h("label",void 0,this.t.folder);this.folderSelect.setAttribute("aria-label",this.t.folder),t.append(this.folderSelect),this.refreshButton.textContent=this.t.refresh,this.header.replaceChildren(e,t,h("span","spacer"),this.refreshButton),this.renderFolders()}renderFolders(){let e=this.folderId(),t=this.state.folders.map(o=>{let n=h("option",void 0,o.name);return n.value=o.id,n.selected=o.id===e,n});if(t.length===0){let o=h("option",void 0,this.t.noFolder);o.value="",t.push(o)}this.folderSelect.replaceChildren(...t)}async loadFolders(){if(this.client.has("folders/list"))try{let e=await this.client.call("folders/list",{});this.state.folders=e.folders.map(t=>({id:t.id,name:t.alias??t.name})),this.renderFolders()}catch(e){this.say(q(e),!0)}}async load(){this.refreshButton.disabled=!0,this.say(this.t.loading);try{let e=await this.client.request("load");this.state.data=e,this.renderHeader(),this.renderColumns(),e.configured?this.say(this.t.loaded(e.issues.length)):this.say(e.message??"",!0)}catch(e){this.say(q(e),!0)}finally{this.refreshButton.disabled=!1}}renderColumns(){let e=this.state.data;if(e===void 0||!e.configured){this.columns.replaceChildren();return}if(e.columns.length===0){this.columns.replaceChildren(h("div","empty",this.t.empty));return}this.columns.replaceChildren(...e.columns.map(t=>this.renderColumn(t,e)))}renderColumn(e,t){let o=t.issues.filter(i=>i.status===e.status),n=h("section","column");n.setAttribute("aria-label",e.status);let r=h("h2");r.append(h("span",void 0,e.status),h("span",void 0,String(o.length)));let a=h("div","cards");return a.append(...o.map(i=>this.renderCard(i,t))),n.append(r,a),n.addEventListener("dragover",i=>{i.preventDefault(),i.dataTransfer!==null&&(i.dataTransfer.dropEffect="move"),n.classList.add("over")}),n.addEventListener("dragleave",()=>n.classList.remove("over")),n.addEventListener("drop",i=>{i.preventDefault(),n.classList.remove("over");let f=i.dataTransfer?.getData("text/plain")??"";f!==""&&this.move(f,e.status)}),n}renderCard(e,t){let o=h("article","card");o.draggable=!0,o.tabIndex=0,o.classList.toggle("busy",this.state.busy.has(e.key)),o.addEventListener("dragstart",f=>{f.dataTransfer?.setData("text/plain",e.key),f.dataTransfer!==null&&(f.dataTransfer.effectAllowed="move")});let n=h("select");n.setAttribute("aria-label",`${this.t.moveTo} (${e.key})`);let r=h("option",void 0,this.t.moveTo);r.value="",n.append(r);for(let f of t.columns){if(f.status===e.status)continue;let p=h("option",void 0,f.status);p.value=f.status,n.append(p)}n.addEventListener("change",()=>{n.value!==""&&this.move(e.key,n.value)});let a=h("button","primary",this.t.send);a.type="button",a.disabled=this.state.busy.has(e.key),a.addEventListener("click",()=>{this.dispatch(e.key)});let i=h("div","actions");return i.append(n,a),o.append(h("div","key",e.issueType===null?e.key:`${e.key} \xB7 ${e.issueType}`),h("div","summary",e.summary),h("div","assignee",e.assignee??this.t.unassigned),i),o}async move(e,t){let o=this.state.data,n=o?.issues.find(a=>a.key===e);if(o===void 0||n===void 0||n.status===t)return;let r={status:n.status,statusCategory:n.statusCategory};n.status=t,n.statusCategory=o.columns.find(a=>a.status===t)?.category??n.statusCategory,this.state.busy.add(e),this.renderColumns(),this.say(this.t.moving(e,t));try{await this.client.request("move",{key:e,status:t}),this.state.busy.delete(e),await this.load()}catch(a){n.status=r.status,n.statusCategory=r.statusCategory,this.state.busy.delete(e),this.renderColumns(),this.say(q(a),!0)}}async dispatch(e){let t=this.folderId();if(t===void 0||t===""){this.say(this.t.pickFolder,!0);return}this.state.busy.add(e),this.renderColumns(),this.say(this.t.sending(e));try{let o=await this.client.request("dispatch-prompt",{key:e}),n=await this.client.call("folders/get",{id:t}),r=await this.client.call("conversations/create",{folderId:t,agent:n.defaultAgent??ke,title:o.title});await this.client.request("dispatched",{conversationId:r.id,key:e,site:o.site});let a=await this.client.call("conversations/sendPrompt",{id:r.id,text:o.text});if(a.kind==="denied"){this.say(this.t.denied(a.reason),!0);return}this.say(this.t.sent(e)),this.client.has("notify/toast")&&this.client.call("notify/toast",{message:this.t.sent(e),tone:"success",open:{kind:"conversation",conversationId:r.id}}).catch(()=>{})}catch(o){this.say(q(o),!0)}finally{this.state.busy.delete(e),this.renderColumns()}}};async function Ee(){let s=document.getElementById("app");if(s===null)return;let e;try{e=await Q()}catch(o){s.replaceChildren(h("div","empty",`${F(navigator.language).connectFailed} (${q(o)})`));return}let t=new A(e,s);await Promise.all([t.loadFolders(),t.load()])}Ee();})();
+</script>
+</body>
+</html>
