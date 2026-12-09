@@ -1,0 +1,227 @@
+{
+  "root": "panel",
+  "elements": {
+    "panel": {
+      "type": "Card",
+      "props": {
+        "title": "Current issue"
+      },
+      "children": ["body"]
+    },
+    "body": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": ["intro", "notice", "failure", "issue", "show"]
+    },
+    "intro": {
+      "type": "Text",
+      "props": {
+        "text": "Shows the Jira issue named by the current branch.",
+        "variant": "muted"
+      },
+      "visible": {
+        "$state": "/view/status",
+        "eq": "idle"
+      }
+    },
+    "notice": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/view/title"
+        },
+        "message": {
+          "$state": "/view/message"
+        },
+        "type": "info"
+      },
+      "visible": {
+        "$or": [
+          {
+            "$state": "/view/status",
+            "eq": "none"
+          },
+          {
+            "$state": "/view/status",
+            "eq": "unconfigured"
+          }
+        ]
+      }
+    },
+    "failure": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/view/title"
+        },
+        "message": {
+          "$state": "/view/message"
+        },
+        "type": "error"
+      },
+      "visible": {
+        "$state": "/view/status",
+        "eq": "error"
+      }
+    },
+    "issue": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": ["heading", "meta", "branch", "description", "actions"],
+      "visible": {
+        "$state": "/view/status",
+        "eq": "issue"
+      }
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": {
+          "$state": "/view/heading"
+        },
+        "level": "h4"
+      }
+    },
+    "meta": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm",
+        "align": "center"
+      },
+      "children": ["statusBadge", "assignee"]
+    },
+    "statusBadge": {
+      "type": "Badge",
+      "props": {
+        "text": {
+          "$state": "/view/statusName"
+        },
+        "variant": "secondary"
+      }
+    },
+    "assignee": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$state": "/view/assignee"
+        },
+        "variant": "muted"
+      }
+    },
+    "branch": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$state": "/view/branch"
+        },
+        "variant": "caption"
+      }
+    },
+    "description": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$state": "/view/description"
+        },
+        "variant": "body"
+      }
+    },
+    "actions": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": ["open", "draft", "copy"]
+    },
+    "open": {
+      "type": "Button",
+      "props": {
+        "label": "Open in Jira",
+        "variant": "primary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.openUrl",
+          "params": {
+            "url": {
+              "$state": "/view/url"
+            }
+          }
+        }
+      }
+    },
+    "draft": {
+      "type": "Button",
+      "props": {
+        "label": "Draft a message",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.draftMessage",
+          "params": {
+            "text": {
+              "$state": "/view/draft"
+            }
+          }
+        }
+      }
+    },
+    "copy": {
+      "type": "Button",
+      "props": {
+        "label": "Copy key",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.copy",
+          "params": {
+            "text": {
+              "$state": "/view/key"
+            }
+          }
+        }
+      }
+    },
+    "show": {
+      "type": "Button",
+      "props": {
+        "label": "Show this branch's issue",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.request",
+          "params": {
+            "name": "load",
+            "resultPath": "/view"
+          }
+        }
+      }
+    }
+  },
+  "state": {
+    "view": {
+      "status": "idle",
+      "title": "",
+      "message": "",
+      "key": "",
+      "heading": "",
+      "statusName": "",
+      "assignee": "",
+      "branch": "",
+      "description": "",
+      "url": "",
+      "draft": ""
+    }
+  }
+}
