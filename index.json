@@ -14,6 +14,12 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/jira/dist#dist-v0.1.2"
+          }
+        },
+        {
           "version": "0.1.0",
           "source": {
             "github": "spacering-net/codeg-extension-examples/jira/dist#dist-v0.1.0"
@@ -33,6 +39,12 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/command-guard/dist#dist-v0.1.2"
+          }
+        },
+        {
           "version": "0.1.0",
           "source": {
             "github": "spacering-net/codeg-extension-examples/command-guard/dist#dist-v0.1.0"
@@ -51,6 +63,12 @@
         "zh-CN": "在聊天旁查看 Sentry 线上错误；绑定了项目的工作区自动启用 Sentry MCP；一键交给 agent 修复。"
       },
       "versions": [
+        {
+          "version": "0.1.1",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/sentry/dist#dist-v0.1.2"
+          }
+        },
         {
           "version": "0.1.0",
           "source": {
