@@ -40,7 +40,7 @@ CommonJS.
 
 `dist/` is not committed on `main`. Built packages go to a separate branch:
 the checkpoints' `fixtures/cp-<n>`, and after publishing, `dist` (tags
-`dist-v<version>`), where `github:spacering-net/codeg-extensions/<dir>#dist-v<version>`
+`dist-v<version>`), where `github:spacering-net/codeg-extension-examples/<dir>#dist-v<version>`
 installs an example.
 
 ## Index

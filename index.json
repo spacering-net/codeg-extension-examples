@@ -16,7 +16,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/jira/dist#dist-v0.1.0"
+            "github": "spacering-net/codeg-extension-examples/jira/dist#dist-v0.1.0"
           }
         }
       ]
@@ -35,7 +35,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/command-guard/dist#dist-v0.1.0"
+            "github": "spacering-net/codeg-extension-examples/command-guard/dist#dist-v0.1.0"
           }
         }
       ]
@@ -54,7 +54,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/sentry/dist#dist-v0.1.0"
+            "github": "spacering-net/codeg-extension-examples/sentry/dist#dist-v0.1.0"
           }
         }
       ]
@@ -73,7 +73,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/theme-dusk/dist#dist-v0.1.0"
+            "github": "spacering-net/codeg-extension-examples/theme-dusk/dist#dist-v0.1.0"
           }
         }
       ]
