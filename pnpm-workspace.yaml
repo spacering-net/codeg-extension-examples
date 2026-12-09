@@ -1,4 +1,6 @@
 allowBuilds:
+  # @tailwindcss/cli's file watcher.
+  '@parcel/watcher': true
   esbuild: true
 # Our own SDK: its new releases are used as soon as they are out.
 minimumReleaseAgeExclude:

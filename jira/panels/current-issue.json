@@ -6,7 +6,9 @@
       "props": {
         "title": "Current issue"
       },
-      "children": ["body"]
+      "children": [
+        "body"
+      ]
     },
     "body": {
       "type": "Stack",
@@ -14,12 +16,19 @@
         "direction": "vertical",
         "gap": "md"
       },
-      "children": ["intro", "notice", "failure", "issue", "show"]
+      "children": [
+        "intro",
+        "notice",
+        "failure",
+        "chooser",
+        "issue",
+        "show"
+      ]
     },
     "intro": {
       "type": "Text",
       "props": {
-        "text": "Shows the Jira issue named by the current branch.",
+        "text": "Shows the Jira issue of this conversation's task, or of the current branch.",
         "variant": "muted"
       },
       "visible": {
@@ -67,13 +76,82 @@
         "eq": "error"
       }
     },
+    "chooser": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "chooserNotice",
+        "siteSelect",
+        "chooseLoad"
+      ],
+      "visible": {
+        "$state": "/view/status",
+        "eq": "chooseSite"
+      }
+    },
+    "chooserNotice": {
+      "type": "Alert",
+      "props": {
+        "title": {
+          "$state": "/view/title"
+        },
+        "message": {
+          "$state": "/view/message"
+        },
+        "type": "info"
+      }
+    },
+    "siteSelect": {
+      "type": "Select",
+      "props": {
+        "label": "Site",
+        "name": "site",
+        "options": {
+          "$state": "/view/siteOptions"
+        },
+        "placeholder": "Site",
+        "value": {
+          "$bindState": "/view/form/site"
+        }
+      }
+    },
+    "chooseLoad": {
+      "type": "Button",
+      "props": {
+        "label": "Show",
+        "variant": "primary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.request",
+          "params": {
+            "name": "load",
+            "input": {
+              "$state": "/view/form"
+            },
+            "resultPath": "/view"
+          }
+        }
+      }
+    },
     "issue": {
       "type": "Stack",
       "props": {
         "direction": "vertical",
         "gap": "sm"
       },
-      "children": ["heading", "meta", "branch", "description", "actions"],
+      "children": [
+        "heading",
+        "meta",
+        "task",
+        "actions",
+        "transitionRow",
+        "note",
+        "goToPage"
+      ],
       "visible": {
         "$state": "/view/status",
         "eq": "issue"
@@ -95,7 +173,10 @@
         "gap": "sm",
         "align": "center"
       },
-      "children": ["statusBadge", "assignee"]
+      "children": [
+        "statusBadge",
+        "assignee"
+      ]
     },
     "statusBadge": {
       "type": "Badge",
@@ -115,22 +196,46 @@
         "variant": "muted"
       }
     },
-    "branch": {
+    "task": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm",
+        "align": "center"
+      },
+      "children": [
+        "taskLine",
+        "openTask"
+      ],
+      "visible": {
+        "$state": "/view/hasTask",
+        "eq": true
+      }
+    },
+    "taskLine": {
       "type": "Text",
       "props": {
         "text": {
-          "$state": "/view/branch"
+          "$state": "/view/taskLine"
         },
         "variant": "caption"
       }
     },
-    "description": {
-      "type": "Text",
+    "openTask": {
+      "type": "Button",
       "props": {
-        "text": {
-          "$state": "/view/description"
-        },
-        "variant": "body"
+        "label": "View task",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.openTask",
+          "params": {
+            "taskId": {
+              "$state": "/view/taskId"
+            }
+          }
+        }
       }
     },
     "actions": {
@@ -139,7 +244,11 @@
         "direction": "horizontal",
         "gap": "sm"
       },
-      "children": ["open", "draft", "copy"]
+      "children": [
+        "open",
+        "start",
+        "draft"
+      ]
     },
     "open": {
       "type": "Button",
@@ -158,10 +267,28 @@
         }
       }
     },
+    "start": {
+      "type": "Button",
+      "props": {
+        "label": "Start work",
+        "variant": "secondary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.launchPanel",
+          "params": {
+            "panel": "page",
+            "launch": {
+              "$state": "/view/launchStart"
+            }
+          }
+        }
+      }
+    },
     "draft": {
       "type": "Button",
       "props": {
-        "label": "Draft a message",
+        "label": "Insert into message",
         "variant": "secondary"
       },
       "on": {
@@ -175,27 +302,90 @@
         }
       }
     },
-    "copy": {
+    "transitionRow": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm",
+        "align": "end"
+      },
+      "children": [
+        "transitionSelect",
+        "apply"
+      ]
+    },
+    "transitionSelect": {
+      "type": "Select",
+      "props": {
+        "label": "Change status",
+        "name": "transition",
+        "options": {
+          "$state": "/view/transitionOptions"
+        },
+        "placeholder": "Choose a transition",
+        "value": {
+          "$bindState": "/view/form/transition"
+        }
+      }
+    },
+    "apply": {
       "type": "Button",
       "props": {
-        "label": "Copy key",
+        "label": "Apply",
         "variant": "secondary"
       },
       "on": {
         "press": {
-          "action": "codeg.copy",
+          "action": "codeg.request",
           "params": {
-            "text": {
-              "$state": "/view/key"
+            "name": "transition",
+            "input": {
+              "$state": "/view/form"
+            },
+            "resultPath": "/view"
+          }
+        }
+      }
+    },
+    "note": {
+      "type": "Text",
+      "props": {
+        "text": {
+          "$state": "/view/note"
+        },
+        "variant": "muted"
+      },
+      "visible": {
+        "$state": "/view/note",
+        "neq": ""
+      }
+    },
+    "goToPage": {
+      "type": "Button",
+      "props": {
+        "label": "Open on the Jira page",
+        "variant": "primary"
+      },
+      "on": {
+        "press": {
+          "action": "codeg.launchPanel",
+          "params": {
+            "panel": "page",
+            "launch": {
+              "$state": "/view/launchTransition"
             }
           }
         }
+      },
+      "visible": {
+        "$state": "/view/needsFields",
+        "eq": true
       }
     },
     "show": {
       "type": "Button",
       "props": {
-        "label": "Show this branch's issue",
+        "label": "Show the issue",
         "variant": "secondary"
       },
       "on": {
@@ -218,10 +408,25 @@
       "heading": "",
       "statusName": "",
       "assignee": "",
-      "branch": "",
-      "description": "",
       "url": "",
-      "draft": ""
+      "draft": "",
+      "hasTask": false,
+      "taskLine": "",
+      "taskId": "",
+      "transitionOptions": [],
+      "siteOptions": [],
+      "note": "",
+      "needsFields": false,
+      "form": {
+        "siteId": "",
+        "key": "",
+        "site": "",
+        "siteChoices": {},
+        "transition": "",
+        "transitionChoices": {}
+      },
+      "launchStart": null,
+      "launchTransition": null
     }
   }
 }

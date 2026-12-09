@@ -1,0 +1,18 @@
+/*
+ * The Jira page's Tailwind CSS v4 entry (scripts/build.mjs compiles it with
+ * @tailwindcss/cli and inlines it): Codeg's theme from the SDK UI kit, the
+ * classes of this page's sources and of the kit's components.
+ */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "@spacering-net/codeg-extension/ui/theme.css";
+
+@source "./";
+@source "../../../node_modules/@spacering-net/codeg-extension/dist/ui/components";
+
+/* A page panel fills the view; the list and the board scroll inside it. */
+html,
+body,
+#root {
+  height: 100%;
+}

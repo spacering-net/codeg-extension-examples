@@ -6,7 +6,7 @@ plus the example index (`index.json`). Built with
 
 | Directory                          | Extension             | Shows                                                                                                   |
 | ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| [`jira/`](jira/)                   | `codeg.jira`          | sidebar entry with badge, iframe and declarative panels, model tools, `prompt.before`, `turn.completed` |
+| [`jira/`](jira/)                   | `codeg.jira`          | sidebar entry with badge, a React iframe page with the SDK's UI kit, declarative panel, board tasks, model tools, `prompt.before` |
 | [`command-guard/`](command-guard/) | `codeg.command-guard` | `permission.request`, `hostTool.before`, status bar                                                     |
 | [`sentry/`](sentry/)               | `codeg.sentry`        | bundled MCP server, `session.open.before`, status bar, declarative panel                                |
 | [`theme-dusk/`](theme-dusk/)       | `codeg.theme-dusk`    | a purely declarative theme and terminal colors                                                          |
@@ -27,7 +27,11 @@ and what the manifest points at, built with esbuild:
 - `runtime.main` `dist/index.js` ← `src/index.ts` (Node 20, CommonJS bundle);
 - MCP server scripts such as `mcp/server.js` ← `src/mcp/server.ts`;
 - iframe panels such as `ui/board.html` ← `src/ui/board.html` with
-  `src/ui/board.ts` bundled and inlined (a single self-contained file).
+  `src/ui/board.tsx` (or `.ts`) bundled and inlined (a single self-contained
+  file). The script may be React (automatic JSX runtime) and import CSS; a
+  `src/ui/board.css` next to it is a Tailwind CSS v4 entry, compiled with
+  `@tailwindcss/cli` and inlined with that CSS as one `<style>`. The Jira
+  page's `page.css` shows the setup with the SDK's UI kit (`ui/theme.css`).
 
 So paths in a manifest are paths inside `dist/`. To try an example while
 developing, link its `dist/` folder: `codeg-cli extension dev jira/dist`.
@@ -67,7 +71,7 @@ changes nothing, and a ref moved by hand is only moved back with `--force`.
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `pnpm run build [--strict] [example…]` | assemble the packages into `*/dist`                                                                                            |
 | `pnpm run typecheck`                   | `tsc --noEmit`                                                                                                                 |
-| `pnpm test`                            | vitest (repository checks and each example's tests; set `CODEG_CLI` to a codeg-cli binary to also validate the built packages) |
+| `pnpm test`                            | vitest (repository checks and each example's tests, iframe pages in jsdom; set `CODEG_CLI` to a codeg-cli binary to also validate the built packages) |
 | `pnpm run ci`                          | all three                                                                                                                      |
 
 `@spacering-net/codeg-extension` is installed from a local pack of the SDK

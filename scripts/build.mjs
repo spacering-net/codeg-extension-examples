@@ -12,13 +12,17 @@
 // |--------------------------------------------|-----------------------------|----------------------------|
 // | `runtime.main`, e.g. `dist/index.js`       | `src/index.ts`              | `dist/index.js` (CJS)      |
 // | `mcp[].args` ending in `.js`, `mcp/x.js`   | `src/mcp/x.ts`              | `mcp/x.js` (CJS)           |
-// | frame panel `entry`, e.g. `ui/board.html`  | `src/ui/board.html` + `.ts` | `ui/board.html`, script inlined |
+// | frame panel `entry`, e.g. `ui/board.html`  | `src/ui/board.html` + `.tsx`/`.ts` (+ `.css`) | `ui/board.html`, script and styles inlined |
 //
 // (A path `dist/…` maps to `src/…`, any other `p.js` to `src/p.ts`.)
 // Node bundles are CommonJS because the installed package has no
 // package.json saying otherwise. Frame panels are single files: the script
 // is bundled as an IIFE and inlined, so the panel loads nothing else
-// (plan §8.4, P7a).
+// (plan §8.4, P7a). A frame script may be React (`.tsx`, automatic JSX
+// runtime) and may import CSS; a `<name>.css` next to it is a Tailwind CSS
+// v4 entry, compiled with `@tailwindcss/cli` (which scans the entry's
+// `@source`s). Both CSS results are inlined as one `<style>` before
+// `</head>`, the script before `</body>`.
 //
 // A missing source is a warning (the example is not written yet), or an
 // error with --strict. The checkpoint scripts commit every `*/dist` to the
@@ -31,18 +35,22 @@
 // makes Node load the bundles as CommonJS when a linked `dist/` sits inside
 // another package.
 
-import { build } from "esbuild"
+import { execFileSync } from "node:child_process"
 import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+
+import { build } from "esbuild"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const STATIC_DIRS = ["panels", "media", "locales"]
@@ -77,34 +85,95 @@ async function bundleNode(source, outfile) {
   })
 }
 
+/** The frame script of a template: `board.tsx`, else `board.ts`. */
+function frameScriptOf(template) {
+  for (const extension of [".tsx", ".ts"]) {
+    const script = template.replace(/\.html$/, extension)
+    if (existsSync(script)) return script
+  }
+  return undefined
+}
+
+/** Compiles a Tailwind CSS v4 entry with `@tailwindcss/cli`. */
+function tailwind(entry) {
+  const bin = join(
+    ROOT,
+    "node_modules",
+    ".bin",
+    process.platform === "win32" ? "tailwindcss.cmd" : "tailwindcss"
+  )
+  const dir = mkdtempSync(join(tmpdir(), "codeg-ext-tailwind-"))
+  try {
+    const out = join(dir, "out.css")
+    execFileSync(bin, ["-i", entry, "-o", out, "--minify"], {
+      cwd: ROOT,
+      stdio: ["ignore", "ignore", "inherit"],
+      // A `.cmd` only runs through the shell on Windows.
+      shell: process.platform === "win32",
+    })
+    return readFileSync(out, "utf8")
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** `text` with `insert` put right before the first `marker` (or appended). */
+function insertBefore(text, marker, insert) {
+  // indexOf and slices, not String.replace: `$&`, `$1`… in the bundle would
+  // be read as replacement patterns.
+  const at = text.indexOf(marker)
+  return at === -1
+    ? `${text}\n${insert}\n`
+    : `${text.slice(0, at)}${insert}\n${text.slice(at)}`
+}
+
 async function buildFrame(exampleDir, entry, outDir) {
   const template = join(exampleDir, "src", entry)
-  const script = template.replace(/\.html$/, ".ts")
-  if (!existsSync(script)) {
-    warn(`${entry}: no ${script}`)
+  const script = frameScriptOf(template)
+  if (script === undefined) {
+    warn(`${entry}: no ${template.replace(/\.html$/, ".tsx")} or .ts`)
     return
   }
   const result = await build({
     entryPoints: [script],
     bundle: true,
     write: false,
+    // Not written: only names the outputs, so the .js and the .css (from
+    // CSS the script imports) can be told apart.
+    outdir: join(outDir, ".frame"),
     platform: "browser",
     format: "iife",
     target: "es2020",
     minify: true,
+    jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"production"' },
+    charset: "utf8",
+    loader: { ".woff2": "dataurl" },
     logLevel: "warning",
   })
-  const code = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script")
-  const html = existsSync(template)
+  const js = result.outputFiles
+    .filter((file) => file.path.endsWith(".js"))
+    .map((file) => file.text)
+    .join("\n")
+  const css = result.outputFiles
+    .filter((file) => file.path.endsWith(".css"))
+    .map((file) => file.text)
+  const tailwindEntry = script.replace(/\.tsx?$/, ".css")
+  if (existsSync(tailwindEntry)) css.push(tailwind(tailwindEntry))
+
+  let html = existsSync(template)
     ? readFileSync(template, "utf8")
     : '<!doctype html>\n<html>\n<head><meta charset="utf-8"></head>\n<body>\n<div id="root"></div>\n</body>\n</html>\n'
-  const tag = `<script>${code}</script>`
-  const out = html.includes("</body>")
-    ? html.replace("</body>", `${tag}\n</body>`)
-    : `${html}\n${tag}\n`
+  const styles = css.join("\n").trim()
+  if (styles !== "") {
+    const style = styles.replace(/<\/style/gi, "<\\/style")
+    html = insertBefore(html, "</head>", `<style>${style}</style>`)
+  }
+  const code = js.replace(/<\/script/gi, "<\\/script")
+  html = insertBefore(html, "</body>", `<script>${code}</script>`)
   const target = join(outDir, entry)
   mkdirSync(dirname(target), { recursive: true })
-  writeFileSync(target, out)
+  writeFileSync(target, html)
 }
 
 async function buildExample(name) {
