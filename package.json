@@ -15,7 +15,7 @@
     "ci": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "@spacering-net/codeg-extension": "file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz"
+    "@spacering-net/codeg-extension": "file:../codeg-extension-sdk/.pack/codeg-extension-cp4.tgz"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

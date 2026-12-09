@@ -8,9 +8,9 @@ importers:
 
   .:
     dependencies:
-      '@codeg/extension':
-        specifier: file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz
-        version: file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz
+      '@spacering-net/codeg-extension':
+        specifier: file:../codeg-extension-sdk/.pack/codeg-extension-cp4.tgz
+        version: file:../codeg-extension-sdk/.pack/codeg-extension-cp4.tgz
     devDependencies:
       '@types/node':
         specifier: ^20.17.0
@@ -26,11 +26,6 @@ importers:
         version: 4.1.12(@types/node@20.19.43)(vite@8.4.1(@types/node@20.19.43)(esbuild@0.28.2))
 
 packages:
-
-  '@codeg/extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz':
-    resolution: {integrity: sha512-BGYRxWaxzwGG/XnhLheCFbcfPUjWNonGMwgh6wOre62KFyPfBut1MCfU8eSr4bUMMMLn5F7KP8OM2VNllLFw7w==, tarball: file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz}
-    version: 1.0.0-alpha.0
-    engines: {node: '>=20'}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -297,6 +292,11 @@ packages:
 
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+
+  '@spacering-net/codeg-extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp4.tgz':
+    resolution: {integrity: sha512-yllarKuiqIsTq9KIaZfmjCkvSWhv1fLYFRUrjRfzaRx3VPrzAEclOFA8njFvgpuSzH5fU/+O2Uj1YqUR9LoMFQ==, tarball: file:../codeg-extension-sdk/.pack/codeg-extension-cp4.tgz}
+    version: 1.0.0
+    engines: {node: '>=20'}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -624,8 +624,6 @@ packages:
 
 snapshots:
 
-  '@codeg/extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp3.tgz': {}
-
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
 
@@ -759,6 +757,8 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.1': {}
+
+  '@spacering-net/codeg-extension@file:../codeg-extension-sdk/.pack/codeg-extension-cp4.tgz': {}
 
   '@standard-schema/spec@1.1.0': {}
 
