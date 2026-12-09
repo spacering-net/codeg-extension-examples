@@ -1,2 +1,5 @@
 allowBuilds:
   esbuild: true
+# Our own SDK: its new releases are used as soon as they are out.
+minimumReleaseAgeExclude:
+  - '@spacering-net/codeg-extension'

@@ -16,7 +16,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/jira/dist#fixtures/cp-1"
+            "github": "spacering-net/codeg-extensions/jira/dist#dist-v0.1.0"
           }
         }
       ]
@@ -35,7 +35,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/command-guard/dist#fixtures/cp-1"
+            "github": "spacering-net/codeg-extensions/command-guard/dist#dist-v0.1.0"
           }
         }
       ]
@@ -54,7 +54,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/sentry/dist#fixtures/cp-1"
+            "github": "spacering-net/codeg-extensions/sentry/dist#dist-v0.1.0"
           }
         }
       ]
@@ -73,7 +73,7 @@
         {
           "version": "0.1.0",
           "source": {
-            "github": "spacering-net/codeg-extensions/theme-dusk/dist#fixtures/cp-1"
+            "github": "spacering-net/codeg-extensions/theme-dusk/dist#dist-v0.1.0"
           }
         }
       ]

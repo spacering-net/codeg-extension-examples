@@ -46,9 +46,9 @@ installs an example.
 ## Index
 
 `index.json` is an extension index (Codeg › Harness › Extensions › Sources).
-Its entries currently point at the checkpoint fixture branch
-(`…/<dir>/dist#fixtures/cp-1`); they are rewritten for each checkpoint and,
-after publishing, point at the `dist-v<version>` tags.
+Its entries point at the `dist-v<version>` tags
+(`…/<dir>/dist#dist-v0.1.0`); the checkpoints' fixture branches rewrite them
+to `fixtures/cp-<n>` on that branch's commit only.
 
 ## Fixture refs for end-to-end tests
 
