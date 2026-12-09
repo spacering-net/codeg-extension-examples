@@ -266,10 +266,11 @@ function activateSentry(codeg: Codeg): void {
     }
   }
 
-  // Codeg's interface language changed: later answers use the new one, and
-  // the status bar says it again.
+  // Codeg's interface language changed: later answers use the new one, the
+  // panel's labels are replaced and the status bar says it again.
   codeg.onDidChangeLocale((locale) => {
     m = messagesFor(locale)
+    codeg.panels.post(ERRORS, { spec: errorsSpec(m) })
     void refreshStatus()
   })
 

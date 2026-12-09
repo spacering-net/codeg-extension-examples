@@ -232,9 +232,11 @@ function joinWithin(
 
 function activateJira(codeg: Codeg): void {
   let m: Messages = messagesFor(codeg.locale)
-  // Codeg's interface language changed: later answers use the new one.
+  // Codeg's interface language changed: later answers use the new one, and
+  // the panel's labels are replaced.
   codeg.onDidChangeLocale((locale) => {
     m = messagesFor(locale)
+    codeg.panels.post(CURRENT_ISSUE, { spec: currentIssueSpec(m) })
   })
   let config: JiraConfig | undefined = readConfig(codeg.settings.initial)
   let client: JiraClient | undefined =
