@@ -5,7 +5,8 @@ board tasks.
 
 What it demonstrates:
 
-- **A full-page iframe panel with a count badge** (`page`, `ui/page.html`):
+- **A full-page iframe panel with a count badge** ("Jira Workbench", `page`,
+  `ui/page.html`):
   issue lists and details, "start work" turns an issue into a board task
   (`tasks/create` with `source`, `branchHint`, `deliverable`). The badge is
   the number of writebacks waiting (`codeg.nav.setBadge("page", n)`).
@@ -34,7 +35,7 @@ What it demonstrates:
 
 | File                                      | What                                                                                     |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `src/index.ts`                            | activation: badge, hook, event, the 0.1.x settings import                                |
+| `src/index.ts`                            | activation: badge, hook, event                                                           |
 | `src/protocol.ts`                         | the page's requests and their types (shared with the frame)                              |
 | `src/page.ts`                             | the page's request handlers                                                              |
 | `src/panel.ts`                            | the current-issue panel's spec (posted by the process; the package has none) and requests |
@@ -64,8 +65,10 @@ Notes:
   guess a site when an issue key could be on more than one.
 - `prompt.before` waits at most 2 s for Jira (the hook's limit is 3 s); what
   is not there by then is skipped, and cached for the next prompt.
-- The 0.1.x settings (one Cloud site) are imported once into the page's
-  settings.
+- Sites, projects and everything else are configured on the page (its
+  settings); the extension has no settings form of its own. A configured
+  project the site no longer has is named as such, with a way to take it off
+  the list.
 - The page is React with the SDK's UI kit (`/ui`, `/ui/markdown`,
   `/ui/theme.css`; the font comes from Codeg), in Codeg's language
   (English or Chinese, following the frame's `locale`). It opens links, tasks and

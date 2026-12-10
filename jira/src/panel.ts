@@ -479,13 +479,7 @@ async function transition(deps: Deps, form: Input, context: PanelRequestContext)
 
 export function registerCurrentIssuePanel(deps: Deps): void {
   deps.codeg.panels.handle(CURRENT_ISSUE_PANEL, {
-    load: async (input, context) => {
-      await deps.imported
-      return load(deps, asInput(input), context)
-    },
-    transition: async (input, context) => {
-      await deps.imported
-      return transition(deps, asInput(input), context)
-    },
+    load: (input, context) => load(deps, asInput(input), context),
+    transition: (input, context) => transition(deps, asInput(input), context),
   })
 }

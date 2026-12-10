@@ -3,7 +3,6 @@
 // storage (`storage/*`):
 //   sites, projects, global, views   configuration (cached in memory: this
 //                                    process is the only writer)
-//   legacyImported                   the 0.1.x settings were imported
 //   task-<taskId>                    TaskRecord: which issue, which stage
 //   link-<siteId>-<key>              the ids of the tasks made for an issue
 //   wb-<id>                          a writeback (draft `t-<taskId>`, status
@@ -79,7 +78,6 @@ const SITES = "sites"
 const PROJECTS = "projects"
 const GLOBAL = "global"
 const VIEWS = "views"
-export const LEGACY_IMPORTED = "legacyImported"
 export const WRITEBACK_PREFIX = "wb-"
 
 export const taskKey = (taskId: string) => `task-${taskId}`
@@ -288,9 +286,4 @@ export interface Deps {
   messages: () => Messages
   /** Sets the sidebar badge to the number of pending writebacks. */
   refreshBadge: () => Promise<void>
-  /**
-   * Settles when the activation's import of the 0.1.x settings is over:
-   * what reads the sites from a request waits for it.
-   */
-  imported: Promise<void>
 }

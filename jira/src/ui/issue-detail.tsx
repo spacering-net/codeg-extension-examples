@@ -19,11 +19,6 @@ import {
   PopoverContent,
   PopoverTrigger,
   SIDE_PANEL_CONTENT_CLASS,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   Tabs,
   TabsContent,
@@ -35,6 +30,7 @@ import {
 import { Markdown } from "@spacering-net/codeg-extension/ui/markdown"
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   CirclePlay,
   ExternalLink,
@@ -42,7 +38,6 @@ import {
   GitPullRequestArrow,
   Link2,
   ListTodo,
-  MessageSquare,
   MessagesSquare,
   Paperclip,
   Plus,
@@ -65,6 +60,7 @@ import {
   Initials,
   PriorityIcon,
   ROW_ACTION,
+  StatusDot,
   StatusPill,
   TaskChip,
   TypeIcon,
@@ -157,51 +153,44 @@ function IssueDetail({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-start gap-3 border-b border-border/60 px-5 pt-5 pb-4 pr-14">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-muted/40">
+      {/* `pe-14` clears the close button in the corner. */}
+      <div className="flex shrink-0 items-start gap-3 border-b border-border/60 px-5 py-4 pe-14">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-muted/40">
           <TypeIcon type={issue.type} className="size-4" />
         </span>
-        <div className="min-w-0 flex-1">
-          <DrawerTitle className="text-base leading-snug font-medium">{issue.summary}</DrawerTitle>
-          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-2xs text-muted-foreground">
-            <StatusPill status={issue.status} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <DrawerTitle className="min-w-0 text-[0.9375rem] leading-5 font-semibold break-words">
+            {issue.summary}
+          </DrawerTitle>
+          {/* What the issue is; who and what it holds are the fields below. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.6875rem] text-muted-foreground">
+            <span className={cn("font-medium", STATUS_TEXT[issue.status.category])}>{issue.status.name}</span>
+            <span aria-hidden>·</span>
             <button
               type="button"
               title={t.copyKey}
               onClick={() => void copyKey()}
-              className="font-mono hover:text-foreground hover:underline"
+              className="font-mono transition-colors hover:text-foreground hover:underline"
             >
               {issue.key}
             </button>
             {issue.type !== null ? <span>· {issue.type.name}</span> : null}
-            {issue.reporter !== null ? <span>· {t.reportedBy(issue.reporter.displayName)}</span> : null}
-            <span>· {t.updated(relativeTime(issue.updated, locale, t))}</span>
-            <span className="inline-flex items-center gap-1">
-              · <MessageSquare className="size-3" aria-hidden />
-              {t.commentCount(issue.commentCount)}
-            </span>
+            <span title={shortDate(issue.updated, locale)}>· {t.updated(relativeTime(issue.updated, locale, t))}</span>
           </div>
-          {issue.labels.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {issue.labels.map((label) => (
-                <span key={label} className="rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground">
-                  {label}
-                </span>
-              ))}
-            </div>
-          ) : null}
         </div>
       </div>
 
       <Tabs defaultValue="details" className="min-h-0 flex-1 gap-0">
-        <div className="shrink-0 border-b border-border/60 px-5 py-2.5">
+        <div className="shrink-0 border-b border-border/60 px-5 py-2">
           <TabsList className="w-full">
-            <TabsTrigger value="details">{t.tabDetails}</TabsTrigger>
-            <TabsTrigger value="comments">
+            <TabsTrigger value="details" className="text-[0.8125rem]">
+              {t.tabDetails}
+            </TabsTrigger>
+            <TabsTrigger value="comments" className="text-[0.8125rem]">
               {t.tabComments}
               <Count value={issue.commentCount} />
             </TabsTrigger>
-            <TabsTrigger value="links">
+            <TabsTrigger value="links" className="text-[0.8125rem]">
               {t.tabLinks}
               <Count value={issue.subtasks.length + issue.links.length + (issue.parent === null ? 0 : 1)} />
             </TabsTrigger>
@@ -250,8 +239,8 @@ function Count({ value }: { value: number }) {
 function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="grid gap-2">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <h3>{title}</h3>
+      <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-muted-foreground">
+        <h3 className="font-medium tracking-wide uppercase">{title}</h3>
         {aside}
       </div>
       {children}
@@ -288,36 +277,42 @@ function DetailsTab({
         </Section>
       ) : null}
 
-      <Section title={t.fields}>
-        <div className="divide-y divide-border/60 rounded-2xl border border-border text-sm">
-          <FieldRow label={t.fStatus}>
-            <StatusMenu siteId={siteId} issue={issue} onChanged={onChanged} onTransition={onTransition} />
-          </FieldRow>
-          <FieldRow label={t.fAssignee}>
-            <AssigneePicker siteId={siteId} issue={issue} onChanged={onChanged} />
-          </FieldRow>
-          <FieldRow label={t.fPriority}>
-            <PriorityPicker siteId={siteId} issue={issue} onChanged={onChanged} />
-          </FieldRow>
-          <FieldRow label={t.fLabels}>
-            <LabelEditor siteId={siteId} issue={issue} onChanged={onChanged} />
-          </FieldRow>
-          <FieldRow label={t.fReporter}>
+      {/* The fields as a property list: labels in one column, values in the
+          next, every value starting on the same line whether it can be
+          changed (a hover shows it) or not. */}
+      <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5">
+        <Prop label={t.fStatus}>
+          <StatusMenu siteId={siteId} issue={issue} onChanged={onChanged} onTransition={onTransition} />
+        </Prop>
+        <Prop label={t.fAssignee}>
+          <AssigneePicker siteId={siteId} issue={issue} onChanged={onChanged} />
+        </Prop>
+        <Prop label={t.fPriority}>
+          <PriorityPicker siteId={siteId} issue={issue} onChanged={onChanged} />
+        </Prop>
+        <Prop label={t.fLabels}>
+          <LabelEditor siteId={siteId} issue={issue} onChanged={onChanged} />
+        </Prop>
+        <Prop label={t.fReporter}>
+          <span className={STATIC_VALUE}>
             <Person user={issue.reporter} />
-          </FieldRow>
-          <FieldRow label={t.fDates}>
-            <span>
-              {shortDate(issue.created, locale)} · {t.updated(relativeTime(issue.updated, locale, t))}
-            </span>
-          </FieldRow>
-        </div>
-      </Section>
+          </span>
+        </Prop>
+        <Prop label={t.fCreated}>
+          <span className={STATIC_VALUE}>{shortDate(issue.created, locale)}</span>
+        </Prop>
+        <Prop label={t.fUpdated}>
+          <span className={STATIC_VALUE} title={shortDate(issue.updated, locale)}>
+            {relativeTime(issue.updated, locale, t)}
+          </span>
+        </Prop>
+      </dl>
 
       <Section title={t.description}>
         {issue.descriptionMarkdown.trim() === "" ? (
-          <p className="text-sm text-muted-foreground">{t.noDescription}</p>
+          <p className="text-[0.8125rem] text-muted-foreground">{t.noDescription}</p>
         ) : (
-          <Markdown className={BODY_MARKDOWN} onOpenLink={host.openUrl}>
+          <Markdown className={cn(BODY_MARKDOWN, "text-[0.8125rem] leading-relaxed")} onOpenLink={host.openUrl}>
             {markdown}
           </Markdown>
         )}
@@ -336,22 +331,53 @@ function DetailsTab({
   )
 }
 
-function FieldRow({ label, children }: { label: string; children: ReactNode }) {
+const STATUS_TEXT: Record<Issue["status"]["category"], string> = {
+  new: "text-foreground/80",
+  indeterminate: "text-blue-600 dark:text-blue-400",
+  done: "text-emerald-600 dark:text-emerald-400",
+  "": "text-foreground/80",
+}
+
+/**
+ * A value that opens a menu: its text starts where a plain value's does
+ * (`-ms-2` takes back the padding), the hover fills around it, and the
+ * chevron shows on hover or while open.
+ */
+const VALUE =
+  "group/value -ms-2 inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] outline-none " +
+  "transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-muted"
+/** A value that cannot be changed here, on the same line as `VALUE`'s. */
+const STATIC_VALUE = "-ms-2 inline-flex h-7 min-w-0 items-center gap-1.5 px-2 text-[0.8125rem]"
+
+function ValueChevron() {
   return (
-    <div className="flex min-h-10 items-center gap-3 px-3 py-1.5">
-      <span className="w-24 shrink-0 text-xs text-muted-foreground">{label}</span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{children}</div>
-    </div>
+    <ChevronDown
+      className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/value:opacity-100 group-focus-visible/value:opacity-100 group-data-[state=open]/value:opacity-100"
+      aria-hidden
+    />
+  )
+}
+
+function Prop({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="self-start pt-1.5 text-xs text-muted-foreground">{label}</dt>
+      <dd className="flex min-h-8 min-w-0 flex-wrap items-center gap-1">{children}</dd>
+    </>
   )
 }
 
 function Person({ user }: { user: UserRef | null }) {
   const { t } = useEnv()
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <>
       <Initials name={user?.displayName ?? null} />
-      {user?.displayName ?? <span className="text-muted-foreground">{t.unassigned}</span>}
-    </span>
+      {user === null ? (
+        <span className="text-muted-foreground">{t.unassigned}</span>
+      ) : (
+        <span className="min-w-0 truncate">{user.displayName}</span>
+      )}
+    </>
   )
 }
 
@@ -443,9 +469,10 @@ function StatusMenu({
   }
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <StatusPill status={issue.status} />
-        <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
+      <DropdownMenuTrigger className={VALUE}>
+        <StatusDot status={issue.status} />
+        <span className="min-w-0 truncate">{issue.status.name}</span>
+        <ValueChevron />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72">
         <DropdownMenuLabel className="text-xs text-muted-foreground">{t.transitions}</DropdownMenuLabel>
@@ -502,9 +529,9 @@ function AssigneePicker({ siteId, issue, onChanged }: { siteId: string; issue: I
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="inline-flex items-center gap-1 rounded-full px-1 py-0.5 hover:bg-muted">
+      <PopoverTrigger className={VALUE}>
         <Person user={issue.assignee} />
-        <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
+        <ValueChevron />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-1 p-2">
         <Input
@@ -544,8 +571,8 @@ function MenuButton({ onClick, children }: { onClick: () => void; children: Reac
 
 function PriorityPicker({ siteId, issue, onChanged }: { siteId: string; issue: Issue; onChanged: () => void }) {
   const { host, t } = useEnv()
-  const priorities = useLoad(siteId, (signal) => host.request("priorities", { siteId }, signal))
-  const options = priorities.data?.priorities ?? (issue.priority === null ? [] : [issue.priority])
+  const [open, setOpen] = useState(false)
+  const priorities = useLoad(open ? siteId : null, (signal) => host.request("priorities", { siteId }, signal))
   const set = async (priorityId: string) => {
     try {
       await host.request("setPriority", { siteId, key: issue.key, priorityId })
@@ -555,25 +582,42 @@ function PriorityPicker({ siteId, issue, onChanged }: { siteId: string; issue: I
     }
   }
   return (
-    <Select value={issue.priority?.id ?? ""} onValueChange={(value) => void set(value)}>
-      <SelectTrigger size="sm" className="h-7 w-auto gap-1.5 rounded-full border-transparent px-2 shadow-none hover:bg-muted">
-        <SelectValue placeholder="—" />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.id} value={option.id}>
-            <PriorityIcon priority={option} />
-            {option.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger className={VALUE}>
+        {issue.priority === null ? (
+          <span className="text-muted-foreground">{t.noPriority}</span>
+        ) : (
+          <>
+            <PriorityIcon priority={issue.priority} />
+            <span className="min-w-0 truncate">{issue.priority.name}</span>
+          </>
+        )}
+        <ValueChevron />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        {priorities.data === undefined ? (
+          priorities.error !== undefined ? (
+            <p className="px-3 py-2 text-xs text-destructive">{errorText(priorities.error, t)}</p>
+          ) : (
+            <p className="px-3 py-2 text-xs text-muted-foreground">{t.loading}</p>
+          )
+        ) : (
+          priorities.data.priorities.map((option) => (
+            <DropdownMenuItem key={option.id} onSelect={() => void set(option.id)}>
+              <PriorityIcon priority={option} />
+              {option.name}
+              {option.id === issue.priority?.id ? <Check className="ms-auto" aria-hidden /> : null}
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
 function LabelEditor({ siteId, issue, onChanged }: { siteId: string; issue: Issue; onChanged: () => void }) {
   const { host, t } = useEnv()
-  const [adding, setAdding] = useState("")
+  const [adding, setAdding] = useState<string | null>(null)
   const edit = async (change: { add?: string[]; remove?: string[] }) => {
     try {
       await host.request("editLabels", { siteId, key: issue.key, ...change })
@@ -582,40 +626,69 @@ function LabelEditor({ siteId, issue, onChanged }: { siteId: string; issue: Issu
       host.toast(errorText(error, t), "error")
     }
   }
+  const submit = () => {
+    const label = (adding ?? "").trim().replace(/\s+/g, "-")
+    setAdding(null)
+    if (label !== "" && !issue.labels.includes(label)) void edit({ add: [label] })
+  }
   return (
     <>
       {issue.labels.map((label) => (
-        <span key={label} className="inline-flex h-6 items-center gap-1 rounded-full border border-border pr-1 pl-2 text-xs">
+        <span
+          key={label}
+          className="inline-flex h-6 items-center gap-0.5 rounded-full border border-border bg-background ps-2 pe-0.5 text-xs"
+        >
           {label}
           <button
             type="button"
             aria-label={t.removeLabel(label)}
+            title={t.removeLabel(label)}
             onClick={() => void edit({ remove: [label] })}
-            className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-3" aria-hidden />
           </button>
         </span>
       ))}
-      <form
-        className="inline-flex items-center"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const label = adding.trim().replace(/\s+/g, "-")
-          if (label === "") return
-          setAdding("")
-          void edit({ add: [label] })
-        }}
-      >
-        <Plus className="size-3 text-muted-foreground" aria-hidden />
-        <input
-          value={adding}
-          onChange={(event) => setAdding(event.target.value)}
-          placeholder={t.addLabel}
-          aria-label={t.labelPlaceholder}
-          className="h-6 w-20 bg-transparent px-1 text-xs outline-none placeholder:text-muted-foreground"
-        />
-      </form>
+      {adding === null ? (
+        <button
+          type="button"
+          onClick={() => setAdding("")}
+          className={cn(
+            VALUE,
+            "text-muted-foreground hover:text-foreground",
+            issue.labels.length > 0 && "ms-0 h-6 px-1.5 text-xs"
+          )}
+        >
+          <Plus className="size-3.5" aria-hidden />
+          {t.addLabel}
+        </button>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
+          <input
+            value={adding}
+            autoFocus
+            onChange={(event) => setAdding(event.target.value)}
+            // Only Enter adds: leaving the field drops the draft.
+            onBlur={() => setAdding(null)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault()
+                event.stopPropagation()
+                setAdding(null)
+              }
+            }}
+            placeholder={t.labelPlaceholder}
+            aria-label={t.labelPlaceholder}
+            className="h-6 w-28 rounded-full border border-input bg-transparent px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          />
+        </form>
+      )}
     </>
   )
 }

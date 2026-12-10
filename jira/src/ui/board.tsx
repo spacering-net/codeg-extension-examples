@@ -68,6 +68,7 @@ export function BoardView({
   onStart,
   onTransition,
   onReAuth,
+  onRemoveProject,
 }: {
   siteId: string
   projectKey: string | null
@@ -80,25 +81,32 @@ export function BoardView({
   onStart: (key: string) => void
   onTransition: (key: string, transitions: TransitionInfo[], after: () => void, title?: string) => void
   onReAuth: (siteId: string) => void
+  /** For a configured project the site no longer has. */
+  onRemoveProject?: (siteId: string, projectKey: string) => void
 }) {
   const { host, t } = useEnv()
   // What was loaded for another site, project or board is not shown (nor
   // dragged: a key means another issue on another site).
   const scope = `${siteId}|${projectKey ?? ""}`
   const boards = useLoad(
-    projectKey === null ? null : scope,
+    projectKey === null ? null : `${scope}|${refreshKey}`,
     (signal) => host.request("boards", { siteId, projectKey: projectKey ?? "" }, signal),
     scope
   )
   const [picked, setPicked] = useState<{ scope: string; boardId: string } | null>(null)
+  // The picked board while the list still has it, else the first.
+  const listed = boards.data?.boards ?? []
   const boardId =
-    picked !== null && picked.scope === scope ? picked.boardId : (boards.data?.boards[0]?.id ?? null)
+    picked !== null && picked.scope === scope && listed.some((board) => board.id === picked.boardId)
+      ? picked.boardId
+      : (listed[0]?.id ?? null)
 
-  const columnsKey = boardId === null ? null : `${scope}|${boardId}`
+  const columnsKey = boardId === null ? null : `${scope}|${boardId}|${refreshKey}`
   const columns = useLoad(
     columnsKey,
     (signal) => host.request("boardColumns", { siteId, boardId: boardId ?? "" }, signal),
-    columnsKey ?? undefined
+    // A refresh keeps the columns shown while they load again.
+    boardId === null ? undefined : `${scope}|${boardId}`
   )
   const issues = useLoad(
     projectKey === null ? null : JSON.stringify({ siteId, projectKey, query, refreshKey }),
@@ -108,13 +116,14 @@ export function BoardView({
   const failure = boards.error ?? columns.error ?? issues.error
   // Busy while the board shows its skeleton (until its columns and issues
   // have both come, with no gap between the board list and its columns) and
-  // while any part of it loads again.
+  // while any part of it loads again; not once it shows an error (a part
+  // still loading changes nothing there).
   const waiting =
     projectKey !== null &&
-    failure === undefined &&
     !(boards.data !== undefined && boards.data.boards.length === 0) &&
     (columns.data === undefined || issues.data === undefined)
-  const loading = waiting || boards.loading || columns.loading || issues.loading
+  const loading =
+    failure === undefined && (waiting || boards.loading || columns.loading || issues.loading)
   useEffect(() => {
     onLoading?.(loading)
   }, [loading])
@@ -135,18 +144,44 @@ export function BoardView({
           issues.reload()
         }}
         onReAuth={onReAuth}
+        onRemoveProject={onRemoveProject}
       />
     )
   }
   if (boards.data !== undefined && boards.data.boards.length === 0) {
     return <BoardHint icon text={t.noBoards} />
   }
+
+  // The board picker's row, the same while the board loads and once it is
+  // there (the columns do not move when they come).
+  const header = (
+    <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3">
+      {boards.data === undefined ? (
+        <Skeleton className="h-8 w-40 rounded-full" />
+      ) : (
+        <Select value={boardId ?? ""} onValueChange={(id) => setPicked({ scope, boardId: id })}>
+          <SelectTrigger size="sm" aria-label={t.board} className={cn(PILL_SELECT, "bg-muted/70")}>
+            <KanbanSquare className="size-3.5" aria-hidden />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {boards.data.boards.map((board) => (
+              <SelectItem key={board.id} value={board.id}>
+                {board.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      <span className="text-2xs text-muted-foreground">{t.boardHint}</span>
+    </div>
+  )
+
   if (columns.data === undefined || issues.data === undefined) {
     return (
-      <div className="flex gap-3 p-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-64 w-64 shrink-0 rounded-2xl" />
-        ))}
+      <div className="flex min-h-0 flex-1 flex-col" aria-busy>
+        {header}
+        <BoardSkeleton />
       </div>
     )
   }
@@ -180,22 +215,7 @@ export function BoardView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3">
-        <Select value={boardId ?? ""} onValueChange={(id) => setPicked({ scope, boardId: id })}>
-          <SelectTrigger size="sm" aria-label={t.board} className={cn(PILL_SELECT, "bg-muted/70")}>
-            <KanbanSquare className="size-3.5" aria-hidden />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(boards.data?.boards ?? []).map((board) => (
-              <SelectItem key={board.id} value={board.id}>
-                {board.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <span className="text-2xs text-muted-foreground">{t.boardHint}</span>
-      </div>
+      {header}
       <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-4">
         {columnsWithIssues(columns.data.columns, rows).map(({ column, issues: cards }) => {
           const bar = COLUMN_BAR[cards[0]?.status.category ?? ""]
@@ -253,6 +273,27 @@ export function BoardView({
   )
 }
 
+/** The board's columns while they load, where they will be. */
+function BoardSkeleton() {
+  const cards = [3, 2, 1, 2]
+  return (
+    <div className="flex min-h-0 flex-1 gap-3 overflow-hidden p-4" aria-hidden>
+      {cards.map((count, column) => (
+        <div key={column} className="flex w-64 shrink-0 flex-col gap-2 p-1">
+          <div className="flex items-center gap-2 px-1 py-1">
+            <Skeleton className="h-3.5 w-0.5 rounded-full" />
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-4 w-5 rounded-full" />
+          </div>
+          {Array.from({ length: count }, (_, i) => (
+            <Skeleton key={i} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function BoardHint({ text, icon }: { text: string; icon?: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 py-16 text-center text-sm text-muted-foreground">
@@ -295,7 +336,10 @@ function BoardCard({
         <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-start text-sm font-medium hover:underline">
           {issue.summary}
         </button>
-        <Initials name={issue.assignee?.displayName ?? null} />
+        <Initials
+          name={issue.assignee?.displayName ?? null}
+          title={issue.assignee === null ? t.unassigned : t.assigneeIs(issue.assignee.displayName)}
+        />
       </div>
       <div className="flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
         <span className="shrink-0 font-mono">{issue.key}</span>

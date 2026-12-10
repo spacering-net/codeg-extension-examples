@@ -80,7 +80,6 @@ export function registerTools(deps: Deps): void {
 
   const tool = (id: string, keyOf: (input: Input) => string | undefined, handler: Handler) => {
     codeg.tools.handle(id, async (raw, { signal }) => {
-      await deps.imported
       const input = asInput(raw)
       const site = resolveSite(
         await store.sites(),

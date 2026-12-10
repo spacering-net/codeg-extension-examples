@@ -63,6 +63,7 @@ import {
   Plus,
   Server,
   Trash2,
+  TriangleAlert,
 } from "lucide-react"
 
 import type {
@@ -78,7 +79,7 @@ import type {
   WorkflowAction,
   WorkflowMapping,
 } from "../protocol.js"
-import { ErrorLine, Note, errorText, useEnv, useLoad } from "./common.js"
+import { ErrorLine, Note, errorText, jiraError, useEnv, useLoad } from "./common.js"
 
 export type SettingsTab = "connection" | "projects" | "workflow" | "branch" | "writeback" | "prompts"
 
@@ -215,7 +216,12 @@ export function SettingsDialog({
             />
           </TabsContent>
           <TabsContent value="workflow">
-            <WorkflowTab sites={sites} projects={projects} onChange={updateProject} />
+            <WorkflowTab
+              sites={sites}
+              projects={projects}
+              onChange={updateProject}
+              onRemove={(id) => setProjects((previous) => previous.filter((p) => projectId(p) !== id))}
+            />
           </TabsContent>
           <TabsContent value="branch">
             <BranchTab sites={sites} projects={projects} onChange={updateProject} />
@@ -638,8 +644,10 @@ function ProjectsTab({
   const [picked, setPicked] = useState(sites[0]?.id ?? "")
   const site = sites.find((s) => s.id === picked) ?? sites[0]
   const siteId = site?.id ?? ""
-  const jiraProjects = useLoad(site === undefined ? null : siteId, (signal) =>
-    host.request("settings.jiraProjects", { siteId }, signal)
+  const jiraProjects = useLoad(
+    site === undefined ? null : siteId,
+    (signal) => host.request("settings.jiraProjects", { siteId }, signal),
+    siteId
   )
   const names = useMemo(
     () => new Map((jiraProjects.data?.projects ?? []).map((project) => [project.key, project.name])),
@@ -647,6 +655,11 @@ function ProjectsTab({
   )
   if (site === undefined) return <Note>{t.noSitesYet}</Note>
   const rows = projects.filter((project) => project.siteId === siteId)
+  // Jira lists up to 100 projects here: under that, a configured key missing
+  // from the list is a project the site no longer has.
+  const listed = jiraProjects.data?.projects
+  const complete =
+    jiraProjects.error === undefined && !jiraProjects.loading && listed !== undefined && listed.length < 100
   const addable = (jiraProjects.data?.projects ?? []).filter(
     (project) => !rows.some((row) => row.projectKey === project.key)
   )
@@ -677,7 +690,14 @@ function ProjectsTab({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="shrink-0 rounded-md bg-muted px-1.5 font-mono text-2xs">{project.projectKey}</span>
-                  <span className="truncate text-sm">{names.get(project.projectKey) ?? ""}</span>
+                  {complete && !names.has(project.projectKey) ? (
+                    <span className="inline-flex min-w-0 items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                      <TriangleAlert className="size-3 shrink-0" aria-hidden />
+                      <span className="truncate">{t.missingInJira}</span>
+                    </span>
+                  ) : (
+                    <span className="truncate text-sm">{names.get(project.projectKey) ?? ""}</span>
+                  )}
                 </span>
                 <FolderPicker
                   folders={options?.folders ?? []}
@@ -804,10 +824,12 @@ function WorkflowTab({
   sites,
   projects,
   onChange,
+  onRemove,
 }: {
   sites: SiteInfo[]
   projects: ProjectConfig[]
   onChange: (id: string, change: Partial<ProjectConfig>) => void
+  onRemove: (id: string) => void
 }) {
   const { host, t } = useEnv()
   const [selected, setSelected] = useState(projects[0] === undefined ? "" : projectId(projects[0]))
@@ -821,6 +843,7 @@ function WorkflowTab({
   )
   if (project === undefined) return <Note>{t.addProjectFirst}</Note>
   const id = projectId(project)
+  const missing = jiraError(statuses.error)?.reason === "projectMissing"
   const unset = projects.filter((p) => MOMENTS.every((moment) => p.workflow[moment].kind === "none"))
 
   const label = (action: WorkflowAction) =>
@@ -854,44 +877,57 @@ function WorkflowTab({
           </SelectContent>
         </Select>
       </div>
-      <Group>
-        {MOMENTS.map((moment) => {
-          const action = project.workflow[moment]
-          const known = (statuses.data?.statuses ?? []).some(
-            (status) => action.kind === "status" && status.id === action.statusId
-          )
-          return (
-            <div key={moment} className="flex items-center gap-3 px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{t.wf[moment]}</p>
-                <p className="text-2xs text-muted-foreground">{t.wfHints[moment]}</p>
-              </div>
-              <Select value={actionValue(action)} onValueChange={(value) => set(moment, value)}>
-                <SelectTrigger size="sm" className="w-48" aria-label={t.wf[moment]}>
-                  <SelectValue>{label(action)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="none">{t.wfNone}</SelectItem>
-                  <SelectItem value="ask">{t.wfAsk}</SelectItem>
-                  <SelectSeparator />
-                  <SelectGroup>
-                    <SelectLabel>{t.wfStatuses(project.projectKey)}</SelectLabel>
-                    {action.kind === "status" && !known ? (
-                      <SelectItem value={actionValue(action)}>{t.changeTo(action.statusName)}</SelectItem>
-                    ) : null}
-                    {(statuses.data?.statuses ?? []).map((status) => (
-                      <SelectItem key={status.id} value={`status:${status.id}`}>
-                        {t.changeTo(status.name)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-          )
-        })}
-      </Group>
-      {statuses.error !== undefined ? <ErrorLine error={statuses.error} /> : null}
+      {missing ? (
+        <Note tone="warning">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="min-w-0 flex-1">{errorText(statuses.error, t)}</span>
+            <Button size="xs" variant="outline" onClick={() => onRemove(id)}>
+              {t.removeMissingProject(project.projectKey)}
+            </Button>
+          </div>
+        </Note>
+      ) : (
+        <>
+          <Group>
+            {MOMENTS.map((moment) => {
+              const action = project.workflow[moment]
+              const known = (statuses.data?.statuses ?? []).some(
+                (status) => action.kind === "status" && status.id === action.statusId
+              )
+              return (
+                <div key={moment} className="flex items-center gap-3 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{t.wf[moment]}</p>
+                    <p className="text-2xs text-muted-foreground">{t.wfHints[moment]}</p>
+                  </div>
+                  <Select value={actionValue(action)} onValueChange={(value) => set(moment, value)}>
+                    <SelectTrigger size="sm" className="w-48" aria-label={t.wf[moment]}>
+                      <SelectValue>{label(action)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      <SelectItem value="none">{t.wfNone}</SelectItem>
+                      <SelectItem value="ask">{t.wfAsk}</SelectItem>
+                      <SelectSeparator />
+                      <SelectGroup>
+                        <SelectLabel>{t.wfStatuses(project.projectKey)}</SelectLabel>
+                        {action.kind === "status" && !known ? (
+                          <SelectItem value={actionValue(action)}>{t.changeTo(action.statusName)}</SelectItem>
+                        ) : null}
+                        {(statuses.data?.statuses ?? []).map((status) => (
+                          <SelectItem key={status.id} value={`status:${status.id}`}>
+                            {t.changeTo(status.name)}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )
+            })}
+          </Group>
+          {statuses.error !== undefined ? <ErrorLine error={statuses.error} /> : null}
+        </>
+      )}
       <Note>{t.wfNote}</Note>
       {unset.length > 0 ? (
         <Note tone="warning">{unset.map((p) => t.wfUnset(projectName(p, sites))).join(" ")}</Note>

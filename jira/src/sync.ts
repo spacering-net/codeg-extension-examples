@@ -193,7 +193,6 @@ export async function onTaskChanged(deps: Deps, event: TaskChangedEvent): Promis
 
 /** Goes over every task of ours; one run at a time per process. */
 export function makeReconciler(deps: Deps): () => Promise<void> {
-  let running: Promise<void> | undefined
   const once = async (): Promise<void> => {
     const tasks = await ownTasks(deps)
     for (const task of tasks) {
@@ -211,16 +210,22 @@ export function makeReconciler(deps: Deps): () => Promise<void> {
     await deps.queue.run(() => cleanupOld(deps))
     await deps.refreshBadge()
   }
+  // A call while a run is going on queues one more run after it (that run
+  // may have listed the tasks already); calls while that one waits join it.
+  let last: Promise<void> = Promise.resolve()
+  let next: Promise<void> | undefined
   return () => {
-    if (running === undefined) {
-      running = once()
+    if (next === undefined) {
+      next = last
+        .then(() => {
+          next = undefined
+          return once()
+        })
         .catch((error: unknown) => {
           deps.codeg.log.warn("could not reconcile the tasks", { error: describe(error) })
         })
-        .finally(() => {
-          running = undefined
-        })
+      last = next
     }
-    return running
+    return next
   }
 }

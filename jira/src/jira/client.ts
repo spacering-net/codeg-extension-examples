@@ -250,6 +250,8 @@ export interface JiraClient {
   ): Promise<{ id: string; name: string; jql: string }[]>
   projects(signal?: AbortSignal): Promise<{ key: string; name: string }[]>
   projectStatuses(projectKey: string, signal?: AbortSignal): Promise<StatusRef[]>
+  /** `false` when Jira has no project `projectKey` this account can see. */
+  hasProject(projectKey: string, signal?: AbortSignal): Promise<boolean>
   issueTypes(projectKey: string, signal?: AbortSignal): Promise<NamedRef[]>
   createFields(
     projectKey: string,
@@ -713,6 +715,16 @@ export abstract class BaseJiraClient implements JiraClient {
       }
     }
     return [...seen.values()]
+  }
+
+  async hasProject(projectKey: string, signal?: AbortSignal): Promise<boolean> {
+    try {
+      await this.requestJson("GET", `${this.api}/project/${encodeURIComponent(projectKey)}`, undefined, signal)
+      return true
+    } catch (error) {
+      if (error instanceof JiraError && error.status === 404) return false
+      throw error
+    }
   }
 
   async issueTypes(projectKey: string, signal?: AbortSignal): Promise<NamedRef[]> {

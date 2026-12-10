@@ -7,7 +7,7 @@ import { CodegError, ErrorCode, type CreateTaskParams } from "@spacering-net/cod
 
 import { branchHint } from "./branch.js"
 import { boardColumns, listBoards } from "./jira/agile.js"
-import type { JiraClient, JiraIssue, Site } from "./jira/client.js"
+import { JiraError, type JiraClient, type JiraIssue, type Site } from "./jira/client.js"
 import { fetchAttachmentImage } from "./jira/media.js"
 import {
   asInput,
@@ -33,6 +33,7 @@ import {
   type IssueDetail,
   type IssueRow,
   type IssueSummary,
+  type JiraErrorData,
   type PageOutput,
   type PageRequestName,
   type ProjectConfig,
@@ -50,6 +51,7 @@ import {
   makeClient,
   normalizeBaseUrl,
   siteInfo,
+  siteName,
   toCodegError,
 } from "./site.js"
 import { randomId, type Deps, type TaskRecord } from "./store.js"
@@ -286,6 +288,38 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
     }
   }
 
+  /**
+   * `onSite` for a request about one configured project. When Jira refuses
+   * it (400 or 404) and the project itself is gone, the error says that
+   * (`projectMissing`), not Jira's text about the request.
+   */
+  const onProject = async <T>(
+    siteId: string,
+    projectKey: string,
+    signal: AbortSignal,
+    fn: (client: JiraClient) => Promise<T>
+  ): Promise<T> => {
+    const site = await clients.site(siteId)
+    let client: JiraClient | undefined
+    try {
+      client = await clients.client(siteId)
+      return await fn(client)
+    } catch (error) {
+      if (client !== undefined && error instanceof JiraError && (error.status === 400 || error.status === 404)) {
+        const exists = await client.hasProject(projectKey, signal).catch(() => true)
+        if (!exists) {
+          const data: JiraErrorData = { reason: "projectMissing", siteId, status: 404, projectKey }
+          throw new CodegError(
+            ErrorCode.NotFound,
+            deps.messages().projectMissing(siteName(site), projectKey),
+            data
+          )
+        }
+      }
+      throw toCodegError(error, site, deps.messages())
+    }
+  }
+
   const folders = async (): Promise<FolderOption[]> =>
     (await codeg.folders.list()).folders
       .filter((folder) => folder.parentId === null || folder.parentId === undefined)
@@ -332,13 +366,16 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
 
     search: async (input, signal) => {
       const siteId = reqString(input, "siteId")
-      const jql = buildJql(readQuery(input))
+      const query = readQuery(input)
+      const jql = buildJql(query)
       const size = input.pageSize
       const maxResults =
         typeof size === "number" && Number.isInteger(size) ? Math.min(100, Math.max(1, size)) : 50
-      const page = await onSite(siteId, (client) =>
+      const run = (client: JiraClient) =>
         client.search({ jql, maxResults, cursor: optString(input, "cursor") ?? null }, signal)
-      )
+      const page = query.projectKey
+        ? await onProject(siteId, query.projectKey.toUpperCase(), signal, run)
+        : await onSite(siteId, run)
       return {
         issues: await rows(siteId, page.issues),
         total: page.total,
@@ -347,11 +384,14 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
       }
     },
 
-    boards: async (input, signal) => ({
-      boards: await onSite(reqString(input, "siteId"), (client) =>
-        listBoards(client, reqString(input, "projectKey").toUpperCase(), signal)
-      ),
-    }),
+    boards: async (input, signal) => {
+      const projectKey = reqString(input, "projectKey").toUpperCase()
+      return {
+        boards: await onProject(reqString(input, "siteId"), projectKey, signal, (client) =>
+          listBoards(client, projectKey, signal)
+        ),
+      }
+    },
 
     boardColumns: async (input, signal) => ({
       columns: await onSite(reqString(input, "siteId"), (client) =>
@@ -790,7 +830,7 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
       const projectKey = reqString(input, "projectKey").toUpperCase()
       if (!PROJECT_KEY.test(projectKey)) throw invalid("`projectKey` must be a Jira project key")
       return {
-        statuses: await onSite(reqString(input, "siteId"), (client) =>
+        statuses: await onProject(reqString(input, "siteId"), projectKey, signal, (client) =>
           client.projectStatuses(projectKey, signal)
         ),
       }
@@ -802,13 +842,11 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
     Object.fromEntries(
       Object.entries(handlers).map(([name, handler]) => [
         name,
-        async (input: unknown, context: { signal: AbortSignal }) => {
-          await deps.imported
-          return (handler as (input: Input, signal: AbortSignal) => Promise<unknown>)(
+        (input: unknown, context: { signal: AbortSignal }) =>
+          (handler as (input: Input, signal: AbortSignal) => Promise<unknown>)(
             asInput(input),
             context.signal
-          )
-        },
+          ),
       ])
     )
   )

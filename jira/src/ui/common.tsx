@@ -19,12 +19,14 @@ import {
   Circle,
   CornerDownRight,
   Equal,
+  FolderX,
   Info,
   KeyRound,
   ListTodo,
   LoaderCircle,
   SquareCheck,
   TriangleAlert,
+  UserRound,
   Zap,
 } from "lucide-react"
 
@@ -147,27 +149,42 @@ export function ErrorState({
   error,
   onRetry,
   onReAuth,
+  onRemoveProject,
 }: {
   error: unknown
   onRetry?: () => void
   /** For a refused token: opens the site's settings. */
   onReAuth?: (siteId: string) => void
+  /** For a configured project the site no longer has: takes it off the list. */
+  onRemoveProject?: (siteId: string, projectKey: string) => void
 }) {
   const { t } = useEnv()
   const jira = jiraError(error)
   const reAuth = jira?.reason === "unauthorized" && jira.siteId !== null && onReAuth !== undefined
+  const missing =
+    jira?.reason === "projectMissing" && jira.siteId !== null && jira.projectKey !== undefined
+      ? { siteId: jira.siteId, projectKey: jira.projectKey }
+      : null
+  const Icon = reAuth ? KeyRound : missing !== null ? FolderX : TriangleAlert
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center text-sm text-muted-foreground">
-      {reAuth ? (
-        <KeyRound className="size-6 opacity-50" aria-hidden />
-      ) : (
-        <TriangleAlert className="size-6 opacity-50" aria-hidden />
-      )}
+      <Icon className="size-6 opacity-50" aria-hidden />
       <p className="max-w-md text-balance">{errorText(error, t)}</p>
       {reAuth ? (
         <Button size="sm" onClick={() => onReAuth(jira.siteId ?? "")}>
           {t.reAuth}
         </Button>
+      ) : missing !== null && onRemoveProject !== undefined ? (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => onRemoveProject(missing.siteId, missing.projectKey)}>
+            {t.removeMissingProject(missing.projectKey)}
+          </Button>
+          {onRetry !== undefined ? (
+            <Button size="sm" variant="ghost" onClick={onRetry}>
+              {t.retry}
+            </Button>
+          ) : null}
+        </div>
       ) : onRetry !== undefined ? (
         <Button size="sm" variant="secondary" onClick={onRetry}>
           {t.retry}
@@ -228,6 +245,11 @@ export function StatusPill({ status, className }: { status: StatusRef; className
   )
 }
 
+/** A Jira status's category colour, as a dot. */
+export function StatusDot({ status }: { status: StatusRef }) {
+  return <span className={cn("size-2 shrink-0 rounded-full", STATUS_DOT[status.category])} aria-hidden />
+}
+
 /** An issue type's icon, by its name (Jira's icons are not loadable here). */
 export function TypeIcon({ type, className }: { type: NamedRef | null; className?: string }) {
   const name = type?.name.toLowerCase() ?? ""
@@ -258,18 +280,42 @@ export function PriorityIcon({ priority }: { priority: NamedRef | null }) {
   return icon(Equal, "text-amber-500")
 }
 
-/** A person as their initial (Jira's avatars are not loadable here). */
-export function Initials({ name, className }: { name: string | null; className?: string }) {
-  const text = name === null ? "" : initialsOf(name)
+/**
+ * A person as their initials (Jira's avatars are not loadable here); no one
+ * (unassigned) as an empty, dashed avatar. `title` says whose it is.
+ */
+export function Initials({
+  name,
+  title,
+  className,
+}: {
+  name: string | null
+  title?: string
+  className?: string
+}) {
+  const { t } = useEnv()
+  if (name === null || initialsOf(name) === "") {
+    return (
+      <span
+        title={title ?? t.unassigned}
+        className={cn(
+          "inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 text-muted-foreground",
+          className
+        )}
+      >
+        <UserRound className="size-3" aria-hidden />
+      </span>
+    )
+  }
   return (
     <span
-      title={name ?? undefined}
+      title={title ?? name}
       className={cn(
-        "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-3xs font-medium text-muted-foreground",
+        "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-3xs font-semibold text-primary",
         className
       )}
     >
-      {text}
+      {initialsOf(name)}
     </span>
   )
 }

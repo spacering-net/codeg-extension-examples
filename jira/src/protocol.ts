@@ -614,7 +614,11 @@ export type PageLaunch =
  * reached for; the message is already in the user's language.
  */
 export interface JiraErrorData {
-  reason: "unauthorized" | "forbidden" | "notFound" | "network" | "jira"
+  /** `projectMissing`: the request was about a configured project that the
+   *  site no longer has (deleted, renamed, or out of this account's sight). */
+  reason: "unauthorized" | "forbidden" | "notFound" | "network" | "jira" | "projectMissing"
   siteId: string | null
   status: number
+  /** With `projectMissing`: the project's key. */
+  projectKey?: string
 }

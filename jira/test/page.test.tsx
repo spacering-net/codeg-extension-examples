@@ -13,11 +13,14 @@ import type { ReactElement } from "react"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { CodegError, ErrorCode } from "@spacering-net/codeg-extension"
 import type { FrameContext } from "@spacering-net/codeg-extension/frame"
 import type {
   BootstrapResult,
   DraftWriteback,
   GlobalConfig,
+  IssueDetail,
+  JiraErrorData,
   IssueRow,
   PageInput,
   PageOutput,
@@ -734,5 +737,303 @@ describe.skipIf(!existsSync(BUILT))("built page", () => {
     expect(html.lastIndexOf("<script>")).toBeLessThan(html.lastIndexOf("</body>"))
     expect(html).not.toMatch(/<script[^>]+src=/)
     expect(html).not.toMatch(/<link[^>]+stylesheet/)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// A configured project the site no longer has
+// ---------------------------------------------------------------------------
+
+describe("a configured project the site no longer has", () => {
+  const OLD = newProject(SITE.id, "OLD")
+  const missing = () => {
+    const data: JiraErrorData = { reason: "projectMissing", siteId: SITE.id, status: 404, projectKey: "OLD" }
+    return new CodegError(ErrorCode.NotFound, "acme has no project OLD", data)
+  }
+
+  it("is named in the list, and taking it off moves the page to the next project", async () => {
+    let projects = [OLD, PROJECT]
+    const { host, request, toast } = fakeHost({
+      bootstrap: () => ({ ...BOOT, projects }),
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      search: ({ projectKey }) =>
+        projectKey === "OLD"
+          ? Promise.reject(missing())
+          : { issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" },
+      "settings.deleteProject": ({ projectKey }) => {
+        projects = projects.filter((project) => project.projectKey !== projectKey)
+        return {}
+      },
+    })
+    render(<App host={host} />)
+
+    expect(await screen.findByText("acme has no project OLD")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: t.removeMissingProject("OLD") }))
+
+    expect(await screen.findByText("Summary of WEB-1")).toBeTruthy()
+    expect(request).toHaveBeenCalledWith("settings.deleteProject", { siteId: SITE.id, projectKey: "OLD" })
+    expect(toast).toHaveBeenCalledWith(t.projectRemoved("OLD"), "success")
+    expect(request.mock.calls.filter(([name]) => name === "bootstrap")).toHaveLength(2)
+  })
+
+  it("on the board: refresh stops spinning once the error shows, though the issues still load", async () => {
+    const { host, setPageAction } = fakeHost({
+      bootstrap: () => ({ ...BOOT, projects: [OLD] }),
+      "settings.jiraProjects": () => ({ projects: [] }),
+      search: ({ pageSize }) =>
+        pageSize === 100
+          ? new Promise<PageOutput<"search">>(() => undefined)
+          : { issues: [], total: 0, nextCursor: null, jql: "" },
+      boards: () => Promise.reject(missing()),
+    })
+    render(<App host={host} />)
+    await screen.findByText(t.noResults)
+    fireEvent.mouseDown(screen.getByRole("tab", { name: t.board }))
+
+    expect(await screen.findByRole("button", { name: t.removeMissingProject("OLD") })).toBeTruthy()
+    await waitFor(() =>
+      expect(setPageAction).toHaveBeenLastCalledWith({ id: "refresh", busy: false, disabled: false })
+    )
+  })
+
+  it("taken off in the settings, the page moves to the next project", async () => {
+    let projects = [OLD, PROJECT]
+    const { host, action } = fakeHost({
+      bootstrap: () => ({ ...BOOT, projects }),
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      "settings.options": () => ({ folders: [], agents: [] }),
+      "settings.testSite": () => ({ ok: true, displayName: "Ada", version: "1001.0.0", deploymentType: "Cloud" }),
+      "settings.statuses": () => Promise.reject(missing()),
+      search: ({ projectKey }) =>
+        projectKey === "OLD"
+          ? Promise.reject(missing())
+          : { issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" },
+      "settings.deleteProject": ({ projectKey }) => {
+        projects = projects.filter((project) => project.projectKey !== projectKey)
+        return {}
+      },
+    })
+    render(<App host={host} />)
+    await screen.findByRole("button", { name: t.removeMissingProject("OLD") })
+
+    action("settings")
+    const dialog = await screen.findByRole("dialog", { name: t.settingsTitle })
+    fireEvent.mouseDown(within(dialog).getByRole("tab", { name: t.tabWorkflow }))
+    fireEvent.click(await within(dialog).findByRole("button", { name: t.removeMissingProject("OLD") }))
+    fireEvent.click(within(dialog).getByRole("button", { name: t.save }))
+
+    expect(await screen.findByText("Summary of WEB-1")).toBeTruthy()
+  })
+
+  it("on the board: a picked board gone after a refresh gives way to the first", async () => {
+    let boards = [
+      { id: "7", name: "WEB board", type: "scrum" },
+      { id: "8", name: "Ops board", type: "kanban" },
+    ]
+    const { host, request } = fakeHost({
+      ...BOARD,
+      boards: () => ({ boards }),
+      boardColumns: ({ boardId }) =>
+        boards.some((board) => board.id === boardId)
+          ? BOARD.boardColumns()
+          : Promise.reject(new Error(`no board ${boardId}`)),
+      search: () => ({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" }),
+    })
+    const board = (refreshKey: number) => (
+      <BoardView
+        siteId={SITE.id}
+        projectKey="WEB"
+        query={{ quick: "open" }}
+        refreshKey={refreshKey}
+        onOpen={vi.fn()}
+        onStart={vi.fn()}
+        onTransition={vi.fn()}
+        onReAuth={vi.fn()}
+      />
+    )
+    const env: PageEnv = { host, t, locale: "en", sites: [SITE] }
+    const { rerender } = render(<EnvProvider value={env}>{board(0)}</EnvProvider>)
+    await findElement('[data-column="To Do"] [data-issue="WEB-1"]')
+    fireEvent.keyDown(screen.getByRole("combobox", { name: t.board }), { key: "Enter" })
+    fireEvent.click(await screen.findByRole("option", { name: "Ops board" }))
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("boardColumns", { siteId: SITE.id, boardId: "8" }, expect.anything())
+    )
+
+    boards = [{ id: "7", name: "WEB board", type: "scrum" }]
+    rerender(<EnvProvider value={env}>{board(1)}</EnvProvider>)
+    await waitFor(() => expect(screen.getByRole("combobox", { name: t.board }).textContent).toContain("WEB board"))
+    await findElement('[data-column="To Do"] [data-issue="WEB-1"]')
+    expect(screen.queryByRole("button", { name: t.retry })).toBeNull()
+  })
+
+  it("on the board: a refresh tries the board again (access may be back)", async () => {
+    let gone = true
+    const { host } = fakeHost({
+      ...BOARD,
+      boards: () => (gone ? Promise.reject(missing()) : BOARD.boards()),
+      search: () => ({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" }),
+    })
+    const board = (refreshKey: number) => (
+      <BoardView
+        siteId={SITE.id}
+        projectKey="OLD"
+        query={{ quick: "open" }}
+        refreshKey={refreshKey}
+        onOpen={vi.fn()}
+        onStart={vi.fn()}
+        onTransition={vi.fn()}
+        onReAuth={vi.fn()}
+        onRemoveProject={vi.fn()}
+      />
+    )
+    const env: PageEnv = { host, t, locale: "en", sites: [SITE] }
+    const { rerender } = render(<EnvProvider value={env}>{board(0)}</EnvProvider>)
+    expect(await screen.findByRole("button", { name: t.retry })).toBeTruthy()
+
+    gone = false
+    rerender(<EnvProvider value={env}>{board(1)}</EnvProvider>)
+    await findElement('[data-column="To Do"] [data-issue="WEB-1"]')
+  })
+
+  it("in Projects: not marked missing from another site's list while its own loads", async () => {
+    const BETA: SiteInfo = { ...SITE, id: "site0002", baseUrl: "https://beta.atlassian.net", label: "beta" }
+    const { host } = fakeHost({
+      "settings.options": () => ({ folders: [], agents: [] }),
+      "settings.testSite": () => ({ ok: true, displayName: "Ada", version: "1001.0.0", deploymentType: "Cloud" }),
+      "settings.jiraProjects": ({ siteId }) =>
+        siteId === SITE.id
+          ? { projects: [{ key: "WEB", name: "Web front end" }] }
+          : new Promise<PageOutput<"settings.jiraProjects">>(() => undefined),
+    })
+    renderIn(
+      host,
+      <SettingsDialog
+        boot={{ ...BOOT, sites: [SITE, BETA], projects: [PROJECT, newProject(BETA.id, "OPS")] }}
+        initialTab="projects"
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    )
+    expect(await screen.findByText("Web front end")).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole("combobox", { name: t.site }), { key: "Enter" })
+    fireEvent.click(await screen.findByRole("option", { name: /beta/ }))
+    await screen.findByText("OPS")
+    expect(screen.queryByText(t.missingInJira)).toBeNull()
+  })
+
+  it("in the workflow settings: a warning and a way to take it off, saved with the rest", async () => {
+    const { host, request } = fakeHost({
+      "settings.options": () => ({ folders: [], agents: [] }),
+      "settings.testSite": () => ({ ok: true, displayName: "Ada", version: "1001.0.0", deploymentType: "Cloud" }),
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      "settings.statuses": ({ projectKey }) =>
+        projectKey === "OLD" ? Promise.reject(missing()) : { statuses: [TODO, PROGRESS, DONE] },
+      "settings.deleteProject": () => ({}),
+    })
+    renderIn(
+      host,
+      <SettingsDialog boot={{ ...BOOT, projects: [OLD, PROJECT] }} initialTab="workflow" onClose={vi.fn()} onSaved={vi.fn()} />
+    )
+
+    expect(await screen.findByText("acme has no project OLD")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: t.removeMissingProject("OLD") }))
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "settings.statuses",
+        { siteId: SITE.id, projectKey: "WEB" },
+        expect.anything()
+      )
+    )
+    expect(screen.queryByText("acme has no project OLD")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: t.save }))
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("settings.deleteProject", { siteId: SITE.id, projectKey: "OLD" })
+    )
+  })
+})
+
+// ---------------------------------------------------------------------------
+// The issue panel
+// ---------------------------------------------------------------------------
+
+describe("issue panel", () => {
+  const DETAIL: IssueDetail = {
+    ...issue("WEB-1"),
+    assignee: null,
+    priority: null,
+    labels: ["frontend"],
+    descriptionMarkdown: "What to do.",
+    attachments: [],
+    parent: null,
+    subtasks: [],
+    links: [],
+    commentCount: 0,
+  }
+
+  function openPanel(handlers: Handlers = {}) {
+    const fake = fakeHost({
+      bootstrap: () => BOOT,
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      search: () => ({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" }),
+      issue: () => DETAIL,
+      comments: () => ({ comments: [], total: 0, nextCursor: null }),
+      ...handlers,
+    })
+    render(<App host={fake.host} />)
+    return fake
+  }
+
+  it("shows the fields as values, no one assigned and no priority spelled out", async () => {
+    openPanel()
+    fireEvent.click(await screen.findByRole("button", { name: "Summary of WEB-1" }))
+    const panel = await screen.findByRole("dialog")
+    await within(panel).findByText("What to do.")
+    expect(within(panel).getByText(t.unassigned)).toBeTruthy()
+    expect(within(panel).getByText(t.noPriority)).toBeTruthy()
+    expect(within(panel).getByText("Grace Hopper")).toBeTruthy()
+    expect(within(panel).getByRole("button", { name: t.removeLabel("frontend") })).toBeTruthy()
+  })
+
+  it("sets the priority from its menu", async () => {
+    const { request } = openPanel({
+      priorities: () => ({ priorities: [{ id: "2", name: "High" }, { id: "3", name: "Medium" }] }),
+      setPriority: () => ({}),
+    })
+    fireEvent.click(await screen.findByRole("button", { name: "Summary of WEB-1" }))
+    const panel = await screen.findByRole("dialog")
+    const trigger = (await within(panel).findByText(t.noPriority)).closest("button")
+    if (trigger === null) throw new Error("no priority button")
+    fireEvent.keyDown(trigger, { key: "Enter" })
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^High/ }))
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("setPriority", { siteId: SITE.id, key: "WEB-1", priorityId: "2" })
+    )
+  })
+
+  it("drops a label draft left without Enter", async () => {
+    const { request } = openPanel({ editLabels: () => ({ labels: ["frontend"] }) })
+    fireEvent.click(await screen.findByRole("button", { name: "Summary of WEB-1" }))
+    const panel = await screen.findByRole("dialog")
+    fireEvent.click(await within(panel).findByRole("button", { name: t.addLabel }))
+    const input = within(panel).getByRole("textbox", { name: t.labelPlaceholder })
+    fireEvent.change(input, { target: { value: "needs re" } })
+    fireEvent.blur(input)
+    expect(within(panel).queryByRole("textbox", { name: t.labelPlaceholder })).toBeNull()
+    expect(request.mock.calls.filter(([name]) => name === "editLabels")).toEqual([])
+  })
+
+  it("adds a label typed after Add label", async () => {
+    const { request } = openPanel({ editLabels: () => ({ labels: ["frontend", "needs-review"] }) })
+    fireEvent.click(await screen.findByRole("button", { name: "Summary of WEB-1" }))
+    const panel = await screen.findByRole("dialog")
+    fireEvent.click(await within(panel).findByRole("button", { name: t.addLabel }))
+    const input = within(panel).getByRole("textbox", { name: t.labelPlaceholder })
+    fireEvent.change(input, { target: { value: "needs review" } })
+    fireEvent.submit(input)
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("editLabels", { siteId: SITE.id, key: "WEB-1", add: ["needs-review"] })
+    )
   })
 })

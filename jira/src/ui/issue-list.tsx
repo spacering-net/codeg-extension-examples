@@ -102,7 +102,10 @@ export function IssueRowItem({
       </div>
       <div className="flex shrink-0 items-center gap-2 self-center sm:gap-4">
         <StatusPill status={issue.status} />
-        <Initials name={issue.assignee?.displayName ?? null} />
+        <Initials
+          name={issue.assignee?.displayName ?? null}
+          title={issue.assignee === null ? t.unassigned : t.assigneeIs(issue.assignee.displayName)}
+        />
         {task !== null ? (
           <TaskChip task={task} onClick={() => host.open("task", task.id)} />
         ) : (

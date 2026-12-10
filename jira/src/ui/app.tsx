@@ -230,6 +230,14 @@ function Page({
       }),
     [host]
   )
+  // The project shown was taken off the list (here or in the settings): the
+  // site's next one.
+  useEffect(() => {
+    if (projectKey === null) return
+    if (boot.projects.some((project) => project.siteId === siteId && project.projectKey === projectKey)) return
+    setProjectKey(boot.projects.find((project) => project.siteId === siteId)?.projectKey ?? null)
+    // Only a new bootstrap (the configuration) moves the page.
+  }, [boot.projects])
   const noSite = boot.sites.length === 0
   useEffect(() => {
     host.setPageAction({ id: "writebacks", badge: writebackCount, disabled: noSite })
@@ -366,6 +374,17 @@ function Page({
     }
   }
   const reAuth = (id: string) => setSettings({ tab: "connection", editSiteId: id })
+  // A configured project the site no longer has: off the list, and the page
+  // moves to the site's next project.
+  const removeProject = async (id: string, key: string) => {
+    try {
+      await host.request("settings.deleteProject", { siteId: id, projectKey: key })
+      host.toast(t.projectRemoved(key), "success")
+      reloadBoot()
+    } catch (error) {
+      host.toast(errorText(error, t), "error")
+    }
+  }
   const openTransition = (
     key: string,
     transitions: TransitionInfo[],
@@ -568,9 +587,15 @@ function Page({
           onStart={(key) => setStart({ siteId, key })}
           onTransition={openTransition}
           onReAuth={reAuth}
+          onRemoveProject={(id, key) => void removeProject(id, key)}
         />
       ) : search.error !== undefined ? (
-        <ErrorState error={search.error} onRetry={search.reload} onReAuth={reAuth} />
+        <ErrorState
+          error={search.error}
+          onRetry={search.reload}
+          onReAuth={reAuth}
+          onRemoveProject={(id, key) => void removeProject(id, key)}
+        />
       ) : search.data === undefined ? (
         <ListSkeleton />
       ) : (

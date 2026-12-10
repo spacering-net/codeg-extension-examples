@@ -1,30 +1,28 @@
 // The extension as Codeg runs it: tools, prompt.before, the page's requests,
-// the current-issue panel, the 0.1.x import, and where tokens may go.
+// the current-issue panel, and where tokens may go.
 
 
 import { ErrorCode } from "@spacering-net/codeg-extension"
-import { createTestHost, type TestHost } from "@spacering-net/codeg-extension/testing"
+import type { TestHost } from "@spacering-net/codeg-extension/testing"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { FENCE_BEGIN, FENCE_END } from "../src/envelope.js"
-import jira from "../src/index.js"
 import type { Site } from "../src/jira/client.js"
 import { messagesFor } from "../src/messages.js"
 import { currentIssueSpec, type CurrentIssueView } from "../src/panel.js"
 import type { BootstrapResult, SiteInfo, StartPreview } from "../src/protocol.js"
 import {
-  CAPABILITIES,
   CLOUD,
   DC,
   FakeJira,
   FakeTasks,
   json,
-  hosts,
   loadJira,
   project,
   stubFetch,
   unloadAll,
   type FetchCall,
+  type Route,
 } from "./helpers.js"
 
 const CLOUD_TOKEN = "cloud-token-123456"
@@ -243,71 +241,55 @@ describe("prompt.before", () => {
   })
 })
 
-describe("the 0.1.x settings", () => {
-  const LEGACY = {
-    siteUrl: "https://acme.atlassian.net/",
-    email: "dev@acme.test",
-    apiToken: "legacy-token-987654",
-    projectKey: "web",
-    commentOnTurnCompleted: true,
+describe("a configured project the site no longer has", () => {
+  const NOT_FOUND = { errorMessages: ["No project could be found with key 'OLD'."] }
+  /** Jira's answers about OLD (gone) and WEB (there). */
+  const projects: Route = (call) => {
+    const path = call.url.pathname
+    if (path === "/rest/api/3/project/OLD" || path === "/rest/api/3/project/OLD/statuses") return json(NOT_FOUND, 404)
+    if (path === "/rest/api/3/project/WEB") return json({ key: "WEB", name: "Web" })
+    if (path === "/rest/agile/1.0/board") {
+      return call.url.searchParams.get("projectKeyOrId") === "OLD"
+        ? json(NOT_FOUND, 400)
+        : json({ values: [{ id: 7, name: "WEB board", type: "scrum" }] })
+    }
+    if (path === "/rest/api/3/search/jql" && call.method === "POST") {
+      return json({ errorMessages: ["The value 'OLD' does not exist for the field 'project'."] }, 400)
+    }
+    return undefined
   }
 
-  it("become the first site, once", async () => {
-    const host = await loadJira({ settings: LEGACY })
-
-    await vi.waitFor(() => expect(host.storage.get("legacyImported")).toBe(true))
-    const sites = host.storage.get("sites") as Site[]
-    expect(sites).toEqual([
-      { id: expect.any(String), kind: "cloud", baseUrl: "https://acme.atlassian.net", email: "dev@acme.test", label: "acme.atlassian.net" },
-    ])
-    expect(host.secrets.get(`token-${sites[0]?.id}`)).toBe(LEGACY.apiToken)
-    expect(host.storage.get("projects")).toEqual([expect.objectContaining({ siteId: sites[0]?.id, projectKey: "WEB" })])
-    expect(JSON.stringify(host.storage.get("sites"))).not.toContain(LEGACY.apiToken)
-    expect(JSON.stringify(host.logs)).not.toContain(LEGACY.apiToken)
-
-    // The user deleted the site afterwards: not imported again.
-    const again = await loadJira({ settings: LEGACY, storage: { legacyImported: true, sites: [] } })
-    expect(again.storage.get("sites")).toEqual([])
-    expect(again.secrets.size).toBe(0)
+  it("is named as missing by the list, the board and the workflow's statuses", async () => {
+    stubFetch(projects)
+    const host = await loadJira({
+      sites: [CLOUD],
+      projects: [project(CLOUD.id, "OLD")],
+      tokens: { [CLOUD.id]: CLOUD_TOKEN },
+    })
+    const requests: [string, Record<string, unknown>][] = [
+      ["search", { siteId: CLOUD.id, projectKey: "OLD", quick: "open" }],
+      ["boards", { siteId: CLOUD.id, projectKey: "OLD" }],
+      ["settings.statuses", { siteId: CLOUD.id, projectKey: "OLD" }],
+    ]
+    for (const [name, input] of requests) {
+      await expect(host.requestPanel("page", name, input), name).rejects.toMatchObject({
+        code: ErrorCode.NotFound,
+        message: messagesFor("en").projectMissing("Acme", "OLD"),
+        data: { reason: "projectMissing", siteId: CLOUD.id, projectKey: "OLD" },
+      })
+    }
   })
 
-  it("are there for the page's first request, even while still importing", async () => {
-    stubFetch()
-    const host = createTestHost({
-      extension: { id: "codeg.jira" },
-      grantedCapabilities: CAPABILITIES,
-      settings: LEGACY,
+  it("leaves Jira's own error when the project is there", async () => {
+    stubFetch(projects)
+    const host = await loadJira({
+      sites: [CLOUD],
+      projects: [project(CLOUD.id, "WEB")],
+      tokens: { [CLOUD.id]: CLOUD_TOKEN },
     })
-    hosts.push(host)
-    new FakeTasks().install(host)
-    // The import's token write waits until the page has asked.
-    let release = () => {}
-    const asked = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    host.mock("secrets/set", async (params: { key: string; value: string }) => {
-      await asked
-      host.secrets.set(params.key, params.value)
-      return {}
-    })
-    await host.load(jira)
-
-    const boot = host.requestPanel("page", "bootstrap") as Promise<BootstrapResult>
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    release()
-
-    expect((await boot).sites).toEqual([expect.objectContaining({ baseUrl: "https://acme.atlassian.net" })])
-  })
-
-  it("are not imported over sites set up already, nor when incomplete", async () => {
-    const configured = await loadJira({ settings: LEGACY, sites: [DC], tokens: { [DC.id]: DC_TOKEN } })
-    await vi.waitFor(() => expect(configured.storage.get("legacyImported")).toBe(true))
-    expect(configured.storage.get("sites")).toEqual([DC])
-
-    const partial = await loadJira({ settings: { ...LEGACY, apiToken: "" } })
-    await vi.waitFor(() => expect(partial.calls("tasks/list").length).toBeGreaterThan(0))
-    expect(partial.storage.has("sites")).toBe(false)
-    expect(partial.storage.has("legacyImported")).toBe(false)
+    await expect(
+      host.requestPanel("page", "search", { siteId: CLOUD.id, projectKey: "WEB", quick: "open" })
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams, data: { reason: "jira" } })
   })
 })
 

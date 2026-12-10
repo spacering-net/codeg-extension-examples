@@ -27,24 +27,15 @@ import { unref, type JiraIssue, type Site } from "./jira/client.js"
 import { messagesFor, type Messages } from "./messages.js"
 import { registerPage } from "./page.js"
 import { currentIssueSpec, registerCurrentIssuePanel } from "./panel.js"
-import { CURRENT_ISSUE_PANEL, PAGE_PANEL, type ProjectConfig } from "./protocol.js"
+import { CURRENT_ISSUE_PANEL, PAGE_PANEL } from "./protocol.js"
 import {
   Clients,
-  PROJECT_KEY,
   findIssueKeys,
   keyPrefix,
-  normalizeBaseUrl,
   siteName,
   sitesForPrefix,
 } from "./site.js"
-import {
-  LEGACY_IMPORTED,
-  NO_WORKFLOW,
-  SerialQueue,
-  Store,
-  randomId,
-  type Deps,
-} from "./store.js"
+import { SerialQueue, Store, type Deps } from "./store.js"
 import { makeReconciler, onTaskChanged } from "./sync.js"
 import { registerTools } from "./tools.js"
 import { pendingCount } from "./writeback.js"
@@ -96,49 +87,6 @@ function joinWithin(header: string, sections: string[], maxBytes: number): strin
   return text
 }
 
-/**
- * 0.1.x kept one Cloud site in the settings form. When no site exists yet
- * and those settings are complete, they become the first site (token into
- * the secrets) with a project for their project key. Once only.
- */
-export async function importLegacySettings(
-  deps: Deps,
-  values: Readonly<Record<string, unknown>>
-): Promise<void> {
-  const { store } = deps
-  if ((await store.get<boolean>(LEGACY_IMPORTED)) === true) return
-  if ((await store.sites()).length > 0) {
-    await store.set(LEGACY_IMPORTED, true)
-    return
-  }
-  const text = (key: string) => {
-    const value = values[key]
-    return typeof value === "string" ? value.trim() : ""
-  }
-  const baseUrl = normalizeBaseUrl(text("siteUrl"))
-  const email = text("email")
-  const token = text("apiToken")
-  const projectKey = text("projectKey").toUpperCase()
-  if (baseUrl === undefined || email === "" || token === "" || !PROJECT_KEY.test(projectKey)) {
-    return
-  }
-  const site: Site = { id: randomId(8), kind: "cloud", baseUrl, email, label: new URL(baseUrl).host }
-  await store.setToken(site.id, token)
-  await store.saveSites([site])
-  const project: ProjectConfig = {
-    siteId: site.id,
-    projectKey,
-    folderIds: [],
-    mode: "fix",
-    agent: null,
-    workflow: NO_WORKFLOW,
-    branchMode: "words",
-  }
-  await store.saveProjects([project])
-  await store.set(LEGACY_IMPORTED, true)
-  deps.codeg.log.info(`imported the 0.1.x settings as the site ${site.id} (${site.baseUrl})`)
-}
-
 function activateJira(codeg: Codeg): void {
   let m: Messages = messagesFor(codeg.locale)
   const messages = () => m
@@ -158,7 +106,6 @@ function activateJira(codeg: Codeg): void {
         codeg.log.warn("could not count the writebacks", { error: describe(error) })
       }
     },
-    imported: Promise.resolve(),
   }
   const reconcile = makeReconciler(deps)
 
@@ -207,7 +154,6 @@ function activateJira(codeg: Codeg): void {
     if (input.origin.kind === "extension" && input.origin.instance === codeg.extension.instance) {
       return undefined
     }
-    await deps.imported
     const sites = await store.sites()
     const projects = await store.projects()
     if (sites.length === 0 || projects.length === 0) return undefined
@@ -272,20 +218,13 @@ function activateJira(codeg: Codeg): void {
   // dropped by a spec replaced while it runs.
   codeg.panels.post(CURRENT_ISSUE_PANEL, { spec: currentIssueSpec(m) })
 
-  // Started, not awaited (see the top of the file): import the 0.1.x
-  // settings, catch up on the tasks, set the badge.
+  // Started, not awaited (see the top of the file): catch up on the tasks,
+  // set the badge.
   let stopped = false
   stoppers.add(() => {
     stopped = true
   })
-  // Requests wait for the import (`deps.imported`): a first read must not
-  // find no sites while the 0.1.x site is being imported.
-  deps.imported = queue
-    .run(() => importLegacySettings(deps, codeg.settings.initial))
-    .catch((error: unknown) => {
-      codeg.log.warn("could not import the 0.1.x settings", { error: describe(error) })
-    })
-  void deps.imported.then(() => (stopped ? undefined : reconcile()))
+  void Promise.resolve().then(() => (stopped ? undefined : reconcile()))
 }
 
 export default defineExtension({

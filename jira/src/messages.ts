@@ -16,6 +16,7 @@ export interface Messages {
   unreachable: (site: string) => string
   issueNotFound: (key: string) => string
   jiraFailed: (site: string, detail: string) => string
+  projectMissing: (site: string, key: string) => string
   baseUrlFixed: string
   duplicateBaseUrl: (url: string) => string
   // prompt.before.
@@ -90,6 +91,8 @@ const en: Messages = {
   unreachable: (site) => `Could not reach ${site}. Check the network and the site address.`,
   issueNotFound: (key) => `${key} does not exist, or the account cannot see it.`,
   jiraFailed: (site, detail) => `${site}: ${detail}`,
+  projectMissing: (site, key) =>
+    `${site} has no project ${key}: it may have been deleted or renamed, or this account cannot see it.`,
   baseUrlFixed: "A site's address cannot change; add a new site instead.",
   duplicateBaseUrl: (url) => `A site with the address ${url} already exists.`,
   attached: (keys) => `Jira attached: ${keys.join(", ")}`,
@@ -136,6 +139,7 @@ const zhCN: Messages = {
   unreachable: (site) => `无法连接 ${site}，请检查网络和站点地址。`,
   issueNotFound: (key) => `${key} 不存在，或账号没有权限查看。`,
   jiraFailed: (site, detail) => `${site}：${detail}`,
+  projectMissing: (site, key) => `${site} 上找不到项目 ${key}：可能已被删除、改了键，或这个账号看不到它。`,
   baseUrlFixed: "站点地址建好后不能修改；要换地址请新建站点。",
   duplicateBaseUrl: (url) => `已经有地址为 ${url} 的站点。`,
   attached: (keys) => `已附加 Jira：${keys.join("、")}`,
