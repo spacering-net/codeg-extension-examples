@@ -1,0 +1,17 @@
+{
+  "name": "@spacering-net/codeg-extension-sentry",
+  "version": "0.1.1",
+  "description": "Production errors from Sentry beside the chat, a Sentry MCP server in bound workspaces, and one-click hand-off to an agent.",
+  "license": "MIT",
+  "keywords": [
+    "codeg",
+    "codeg-extension"
+  ],
+  "files": [
+    "README.md",
+    "codeg-extension.json",
+    "dist",
+    "mcp",
+    "panels"
+  ]
+}
