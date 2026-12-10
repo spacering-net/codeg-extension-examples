@@ -4,7 +4,7 @@
 // that column's statuses: one without required fields runs at once; a
 // choice, or required fields, goes through the transition form.
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Button,
   Select,
@@ -63,6 +63,7 @@ export function BoardView({
   projectKey,
   query,
   refreshKey,
+  onLoading,
   onOpen,
   onStart,
   onTransition,
@@ -73,6 +74,8 @@ export function BoardView({
   query: SearchQuery
   /** Changes when the page refreshes. */
   refreshKey: number
+  /** Told whether the issues are loading (the header's refresh spins). */
+  onLoading?: (loading: boolean) => void
   onOpen: (key: string) => void
   onStart: (key: string) => void
   onTransition: (key: string, transitions: TransitionInfo[], after: () => void, title?: string) => void
@@ -102,6 +105,19 @@ export function BoardView({
     (signal) => host.request("search", { ...query, siteId, projectKey, pageSize: BOARD_SIZE }, signal),
     scope
   )
+  const failure = boards.error ?? columns.error ?? issues.error
+  // Busy while the board shows its skeleton (until its columns and issues
+  // have both come, with no gap between the board list and its columns) and
+  // while any part of it loads again.
+  const waiting =
+    projectKey !== null &&
+    failure === undefined &&
+    !(boards.data !== undefined && boards.data.boards.length === 0) &&
+    (columns.data === undefined || issues.data === undefined)
+  const loading = waiting || boards.loading || columns.loading || issues.loading
+  useEffect(() => {
+    onLoading?.(loading)
+  }, [loading])
   /** The card being dragged, with the scope it was shown in. */
   const dragged = useRef<{ scope: string; key: string } | null>(null)
   const [target, setTarget] = useState<string | null>(null)
@@ -109,7 +125,6 @@ export function BoardView({
   if (projectKey === null) {
     return <BoardHint icon text={t.pickProjectForBoard} />
   }
-  const failure = boards.error ?? columns.error ?? issues.error
   if (failure !== undefined) {
     return (
       <ErrorState

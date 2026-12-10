@@ -6,9 +6,12 @@
 // else the issue key in the branch's name — used only when exactly one site
 // has a project with that prefix; with several, the panel asks which site.
 //
-// `panels/current-issue.json` is `currentIssueSpec(messagesFor("en"))`
-// written out (a test keeps the two equal); in other languages the process
-// posts the spec with its own texts.
+// It follows the window: a `watch` on Codeg's `/codeg/context` (the folder
+// and conversation the window shows) loads when the panel first shows and
+// again on every switch.
+//
+// The package has no spec file for it: the process posts this spec, in
+// Codeg's language, when it starts and when the language changes.
 
 import type { PanelRequestContext } from "@spacering-net/codeg-extension"
 import {
@@ -143,7 +146,10 @@ function launch(path: string): ActionBinding {
 /** The panel's spec, with its texts in one language. */
 export function currentIssueSpec(m: Messages): Spec {
   return createSpec()
-    .add("panel", element("Card", { title: m.panelTitle }, ["body"]))
+    .add("panel", {
+      ...element("Card", { title: m.panelTitle }, ["body"]),
+      watch: { "/codeg/context": hostAction(HostAction.request, { name: "load", resultPath: "/view" }) },
+    })
     .add(
       "body",
       element("Stack", { direction: "vertical", gap: "md" }, [
@@ -295,7 +301,7 @@ export function currentIssueSpec(m: Messages): Spec {
     .add(
       "show",
       pressed(
-        element("Button", { label: m.showIssue, variant: "secondary" }),
+        element("Button", { label: m.reloadIssue, variant: "secondary" }),
         hostAction(HostAction.request, { name: "load", resultPath: "/view" })
       )
     )

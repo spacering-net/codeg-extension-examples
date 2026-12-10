@@ -1,7 +1,6 @@
 // The extension as Codeg runs it: tools, prompt.before, the page's requests,
 // the current-issue panel, the 0.1.x import, and where tokens may go.
 
-import { readFileSync } from "node:fs"
 
 import { ErrorCode } from "@spacering-net/codeg-extension"
 import { createTestHost, type TestHost } from "@spacering-net/codeg-extension/testing"
@@ -509,11 +508,11 @@ describe("the page", () => {
 })
 
 describe("the current-issue panel", () => {
-  it("panels/current-issue.json is the spec the process builds", () => {
-    const committed = JSON.parse(
-      readFileSync(new URL("../panels/current-issue.json", import.meta.url), "utf8")
-    ) as unknown
-    expect(committed).toEqual(currentIssueSpec(messagesFor("en")))
+  it("loads when it first shows and on every switch of folder or conversation", () => {
+    const spec = currentIssueSpec(messagesFor("en"))
+    expect(spec.elements[spec.root]?.watch).toEqual({
+      "/codeg/context": { action: "codeg.request", params: { name: "load", resultPath: "/view" } },
+    })
   })
 
   it("shows the issue of the conversation's task", async () => {
@@ -594,6 +593,12 @@ describe("the current-issue panel", () => {
       launchTransition: { siteId: CLOUD.id, key: "WEB-1", action: "transition", transitionId: "31" },
     })
     expect(w.cloud.transitionsDone).toHaveLength(1)
+  })
+
+  it("posts its spec in English too: the package has none", async () => {
+    stubFetch()
+    const host = await loadJira()
+    expect(host.panelPosts).toContainEqual({ panel: "current-issue", spec: currentIssueSpec(messagesFor("en")) })
   })
 
   it("posts its spec in the interface language", async () => {

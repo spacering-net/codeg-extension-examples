@@ -267,10 +267,10 @@ function activateJira(codeg: Codeg): void {
   registerCurrentIssuePanel(deps)
   registerTools(deps)
 
-  // In another language, replace the package's English spec.
-  if (m !== messagesFor("en")) {
-    codeg.panels.post(CURRENT_ISSUE_PANEL, { spec: currentIssueSpec(m) })
-  }
+  // The panel has no spec in the package: this one, in Codeg's language, is
+  // the first it draws, so its first load (a watch on /codeg/context) is not
+  // dropped by a spec replaced while it runs.
+  codeg.panels.post(CURRENT_ISSUE_PANEL, { spec: currentIssueSpec(m) })
 
   // Started, not awaited (see the top of the file): import the 0.1.x
   // settings, catch up on the tasks, set the badge.

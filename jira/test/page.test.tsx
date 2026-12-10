@@ -152,6 +152,12 @@ function fakeHost(handlers: Handlers) {
   const toast = vi.fn()
   const open = vi.fn()
   const openUrl = vi.fn()
+  const setPageAction = vi.fn()
+  const actionListeners = new Set<(id: string) => void>()
+  /** Clicks one of Codeg's header actions above the page. */
+  const action = (id: string) => {
+    for (const listener of [...actionListeners]) listener(id)
+  }
   const host: PageHost = {
     request: request as unknown as PageHost["request"],
     openUrl,
@@ -160,8 +166,13 @@ function fakeHost(handlers: Handlers) {
     copy: async () => true,
     context: { theme: { mode: "light" }, locale: "en" } as unknown as FrameContext,
     onContext: () => () => undefined,
+    onAction: (listener) => {
+      actionListeners.add(listener)
+      return () => actionListeners.delete(listener)
+    },
+    setPageAction,
   }
-  return { host, request, toast, open, openUrl }
+  return { host, request, toast, open, openUrl, setPageAction, action }
 }
 
 function renderIn(host: PageHost, ui: ReactElement) {
@@ -215,9 +226,99 @@ describe("Jira page", () => {
   })
 
   it("shows the setup state without a site", async () => {
-    const { host } = fakeHost({ bootstrap: () => ({ ...BOOT, sites: [], projects: [] }) })
+    const { host, setPageAction } = fakeHost({ bootstrap: () => ({ ...BOOT, sites: [], projects: [] }) })
     render(<App host={host} />)
     expect(await screen.findByRole("button", { name: t.connect })).toBeTruthy()
+    expect(setPageAction).toHaveBeenCalledWith({ id: "refresh", busy: false, disabled: true })
+    expect(setPageAction).toHaveBeenCalledWith({ id: "writebacks", badge: 0, disabled: true })
+  })
+
+  it("answers Codeg's header actions and keeps their state", async () => {
+    let answer: ((value: PageOutput<"search">) => void) | undefined
+    const { host, request, setPageAction, action } = fakeHost({
+      bootstrap: () => ({ ...BOOT, writebackCount: 2 }),
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      "settings.options": () => ({ folders: [], agents: [] }),
+      "settings.testSite": () => ({
+        ok: true,
+        displayName: "Ada Lovelace",
+        version: "1001.0.0",
+        deploymentType: "Cloud",
+      }),
+      search: () =>
+        new Promise<PageOutput<"search">>((resolve) => {
+          answer = resolve
+        }),
+      writebacks: () => ({ items: [], recent: [] }),
+    })
+    render(<App host={host} />)
+
+    // The badge is the queue's count; refresh spins while the list loads.
+    await waitFor(() =>
+      expect(setPageAction).toHaveBeenCalledWith({ id: "writebacks", badge: 2, disabled: false })
+    )
+    await waitFor(() =>
+      expect(setPageAction).toHaveBeenLastCalledWith({ id: "refresh", busy: true, disabled: false })
+    )
+    answer?.({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" })
+    expect(await screen.findByText("Summary of WEB-1")).toBeTruthy()
+    expect(setPageAction).toHaveBeenLastCalledWith({ id: "refresh", busy: false, disabled: false })
+
+    // Refresh searches again.
+    const searches = () => request.mock.calls.filter(([name]) => name === "search").length
+    expect(searches()).toBe(1)
+    action("refresh")
+    await waitFor(() => expect(searches()).toBe(2))
+    answer?.({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" })
+
+    // The writeback queue opens; its count goes to the badge.
+    action("writebacks")
+    await waitFor(() => expect(request).toHaveBeenCalledWith("writebacks", expect.anything(), expect.anything()))
+    await waitFor(() =>
+      expect(setPageAction).toHaveBeenCalledWith({ id: "writebacks", badge: 0, disabled: false })
+    )
+
+    // Settings opens the settings dialog.
+    action("settings")
+    expect(await screen.findByRole("dialog", { name: t.settingsTitle })).toBeTruthy()
+  })
+
+  it("keeps refresh spinning until the board's columns have come", async () => {
+    let columns: (() => void) | undefined
+    const { host, setPageAction } = fakeHost({
+      bootstrap: () => BOOT,
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      search: () => ({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" }),
+      ...BOARD,
+      boardColumns: () =>
+        new Promise<ReturnType<typeof BOARD.boardColumns>>((resolve) => {
+          columns = () => resolve(BOARD.boardColumns())
+        }),
+    })
+    render(<App host={host} />)
+    await screen.findByText("Summary of WEB-1")
+    const refreshes = () =>
+      setPageAction.mock.calls.map(([params]) => params).filter((params) => params.id === "refresh")
+    const switched = refreshes().length
+    fireEvent.mouseDown(screen.getByRole("tab", { name: t.board }))
+
+    await waitFor(() => expect(columns).toBeDefined())
+    await waitFor(() =>
+      expect(setPageAction).toHaveBeenLastCalledWith({ id: "refresh", busy: true, disabled: false })
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    columns?.()
+    await findElement('[data-column="To Do"] [data-issue="WEB-1"]')
+    await waitFor(() =>
+      expect(setPageAction).toHaveBeenLastCalledWith({ id: "refresh", busy: false, disabled: false })
+    )
+    // From the first spin after the switch until the columns came, refresh
+    // never stopped spinning (not even between the board list and its
+    // columns).
+    const after = refreshes().slice(switched)
+    const first = after.findIndex((params) => params.busy === true)
+    expect(first).toBeGreaterThanOrEqual(0)
+    expect(after.slice(first, -1).map((params) => params.busy)).not.toContain(false)
   })
 
   it("moves a card on the board through the transition chooser", async () => {

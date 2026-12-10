@@ -79,8 +79,6 @@ const en = {
   writebacks: "Writebacks",
   list: "List",
   board: "Board",
-  settings: "Settings",
-  refresh: "Refresh",
   searchPlaceholder: "Search, or paste WEB-142 / a link",
   clearSearch: "Clear search",
   quick: {
@@ -429,8 +427,6 @@ const zhCN: Strings = {
   writebacks: "待回写",
   list: "列表",
   board: "看板",
-  settings: "设置",
-  refresh: "刷新",
   searchPlaceholder: "搜索，或粘贴 WEB-142 / 链接直达",
   clearSearch: "清除搜索",
   quick: {

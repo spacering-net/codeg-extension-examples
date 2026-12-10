@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "codeg.jira",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "codeg": ">=0.54.0",
   "api": 1,
   "title": {
@@ -398,20 +398,45 @@
           "badge": true
         },
         "ui": "frame",
-        "entry": "ui/page.html"
+        "entry": "ui/page.html",
+        "actions": [
+          {
+            "id": "refresh",
+            "title": {
+              "en": "Refresh",
+              "zh-CN": "刷新"
+            },
+            "icon": "refresh-cw"
+          },
+          {
+            "id": "writebacks",
+            "title": {
+              "en": "Writebacks",
+              "zh-CN": "待回写"
+            },
+            "icon": "inbox"
+          },
+          {
+            "id": "settings",
+            "title": {
+              "en": "Settings",
+              "zh-CN": "设置"
+            },
+            "icon": "settings-2"
+          }
+        ]
       },
       {
         "id": "current-issue",
         "title": {
-          "en": "Issue",
-          "zh-CN": "当前 Issue"
+          "en": "Jira",
+          "zh-CN": "Jira"
         },
         "icon": "ticket",
         "placements": [
           "workspace"
         ],
-        "ui": "declarative",
-        "entry": "panels/current-issue.json"
+        "ui": "declarative"
       }
     ],
     "hooks": [

@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@spacering-net/codeg-extension':
-        specifier: ^1.2.0
-        version: 1.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^1.3.0
+        version: 1.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react:
         specifier: ^0.564.0
         version: 0.564.0(react@19.3.1)
@@ -1179,8 +1179,8 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@spacering-net/codeg-extension@1.2.0':
-    resolution: {integrity: sha512-FQ4yM+n2x4Bn71cAk/VB/tyHL+scx2iIR18YuZHc2n/4MNf7C7/fS3BVjNV067yg+ncyEfQKjtamq6ZTF370qw==}
+  '@spacering-net/codeg-extension@1.3.0':
+    resolution: {integrity: sha512-ZlbyBQ0cs37BpTluGMnWC11e8Dw5jJTE8R9Ix2XYWcwernC08N9OBR8/VVvFRrOeJoOexNCLJwbYQ9ejPxvVEg==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19.0.0
@@ -3393,7 +3393,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@spacering-net/codeg-extension@1.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@spacering-net/codeg-extension@1.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1

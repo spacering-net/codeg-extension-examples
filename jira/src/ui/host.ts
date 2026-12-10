@@ -1,13 +1,14 @@
 // What the Jira page needs from Codeg, behind one small interface: the
 // page's requests to this extension's process (typed by `protocol.ts`), the
-// window methods (open a URL, a task, a conversation), toasts and the
-// clipboard. `hostFromClient` makes it from the SDK's frame client; tests
+// window methods (open a URL, a task, a conversation, the header actions'
+// state), the header actions' clicks, toasts and the clipboard. `hostFromClient` makes it from the SDK's frame client; tests
 // pass their own.
 
 import type {
   FrameClient,
   FrameContext,
   OpenTargetKind,
+  SetPageActionParams,
 } from "@spacering-net/codeg-extension/frame"
 
 import type { PageInput, PageOutput, PageRequestName } from "../protocol.js"
@@ -30,6 +31,10 @@ export interface PageHost {
   copy(text: string): Promise<boolean>
   readonly context: FrameContext
   onContext(listener: (context: FrameContext) => void): () => void
+  /** Clicks on the page's header actions (the manifest's `actions`). */
+  onAction(listener: (id: string) => void): () => void
+  /** Sets a header action's badge, disabled or busy state. */
+  setPageAction(params: SetPageActionParams): void
 }
 
 export function hostFromClient(client: FrameClient): PageHost {
@@ -69,6 +74,13 @@ export function hostFromClient(client: FrameClient): PageHost {
     onContext(listener) {
       const subscription = client.onContext(listener)
       return () => subscription.dispose()
+    },
+    onAction(listener) {
+      const subscription = client.onAction(listener)
+      return () => subscription.dispose()
+    },
+    setPageAction(params) {
+      client.call("ui/setPageAction", params).catch(ignore)
     },
   }
 }

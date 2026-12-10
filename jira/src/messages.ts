@@ -26,7 +26,7 @@ export interface Messages {
   // The current-issue panel.
   panelTitle: string
   panelIntro: string
-  showIssue: string
+  reloadIssue: string
   openInJira: string
   startWork: string
   draftMessage: string
@@ -98,7 +98,7 @@ const en: Messages = {
     `${files} file${files === 1 ? "" : "s"} (+${additions} −${deletions})`,
   panelTitle: "Current issue",
   panelIntro: "Shows the Jira issue of this conversation's task, or of the current branch.",
-  showIssue: "Show the issue",
+  reloadIssue: "Refresh",
   openInJira: "Open in Jira",
   startWork: "Start work",
   draftMessage: "Insert into message",
@@ -143,7 +143,7 @@ const zhCN: Messages = {
   filesLine: (files, additions, deletions) => `${files} 个文件（+${additions} −${deletions}）`,
   panelTitle: "当前 Issue",
   panelIntro: "显示本会话所属任务的 Jira issue，或当前分支名里的 issue。",
-  showIssue: "显示 issue",
+  reloadIssue: "刷新",
   openInJira: "在 Jira 中打开",
   startWork: "开始处理",
   draftMessage: "插入到输入框",

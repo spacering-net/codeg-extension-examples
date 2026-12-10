@@ -1,9 +1,10 @@
 // The Jira page (prototype A): the toolbar (site and project, saved views
-// and Jira filters, the writeback queue, list or board; search, quick
-// filters, status and type, JQL, sort), the list or the board, and the
-// dialogs and drawers the page opens (issue, start, transition, writebacks,
-// settings). Everything it shows comes from the process through
-// `PageHost.request`.
+// and Jira filters, list or board; search, quick filters, status and type,
+// JQL, sort), the list or the board, and the dialogs and drawers the page
+// opens (issue, start, transition, writebacks, settings). Refresh, the
+// writeback queue and settings are Codeg's header actions above the page
+// (`onAction`, `ui/setPageAction`). Everything it shows comes from the
+// process through `PageHost.request`.
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
@@ -46,10 +47,8 @@ import {
   Cloud,
   ExternalLink,
   Funnel,
-  Inbox,
   KanbanSquare,
   List,
-  RefreshCw,
   Search,
   Server,
   Settings2,
@@ -208,6 +207,7 @@ function Page({
   const [pageSize, setPageSize] = useState(25)
   const [refresh, setRefresh] = useState(0)
   const bump = () => setRefresh((n) => n + 1)
+  const [boardLoading, setBoardLoading] = useState(false)
 
   const [detail, setDetail] = useState<{ siteId: string; key: string } | null>(null)
   const [start, setStart] = useState<{ siteId: string; key: string } | null>(null)
@@ -217,6 +217,23 @@ function Page({
   useEffect(() => setWritebackCount(boot.writebackCount), [boot.writebackCount])
   const [settings, setSettings] = useState<{ tab?: SettingsTab; editSiteId?: string } | null>(null)
   const [savingView, setSavingView] = useState(false)
+
+  // Refresh, the writeback queue and settings are Codeg's header actions
+  // (the manifest's `actions`) above the page. Without a site (the setup
+  // state) only settings does something.
+  useEffect(
+    () =>
+      host.onAction((id) => {
+        if (id === "refresh") bump()
+        else if (id === "writebacks") setWritebacksOpen(true)
+        else if (id === "settings") setSettings({})
+      }),
+    [host]
+  )
+  const noSite = boot.sites.length === 0
+  useEffect(() => {
+    host.setPageAction({ id: "writebacks", badge: writebackCount, disabled: noSite })
+  }, [host, writebackCount, noSite])
 
   const change = (patch: Partial<ListQuery>) => {
     setQuery((previous) => ({ ...previous, ...patch }))
@@ -250,6 +267,11 @@ function Page({
     (signal) => host.request("search", { ...searchQuery, siteId: siteId ?? "", pageSize, cursor }, signal),
     scope
   )
+
+  const loading = !noSite && (view === "list" ? search.loading : boardLoading)
+  useEffect(() => {
+    host.setPageAction({ id: "refresh", busy: loading, disabled: noSite })
+  }, [host, loading, noSite])
 
   // Types and statuses seen in the results, for the filters.
   const seen = useRef({ scope: "", types: new Map<string, NamedRef>(), statuses: new Map<string, StatusRef>() })
@@ -387,15 +409,6 @@ function Page({
             onDelete={(id) => void deleteView(id)}
           />
           <span className="flex-1" />
-          <Button type="button" variant="ghost" className={PILL} onClick={() => setWritebacksOpen(true)}>
-            <Inbox className="size-3.5" aria-hidden />
-            {t.writebacks}
-            {writebackCount > 0 ? (
-              <span className="rounded-full bg-amber-500/15 px-1.5 text-3xs leading-4 text-amber-700 tabular-nums dark:text-amber-400">
-                {writebackCount}
-              </span>
-            ) : null}
-          </Button>
           <Tabs value={view} onValueChange={(value) => setView(value === "board" ? "board" : "list")}>
             <TabsList className="h-8">
               <TabsTrigger value="list" className="gap-1.5 px-3 text-[0.8125rem]">
@@ -411,28 +424,6 @@ function Page({
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            className="rounded-full"
-            title={t.refresh}
-            aria-label={t.refresh}
-            onClick={bump}
-          >
-            <RefreshCw className="size-3.5" aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            className="rounded-full"
-            title={t.settings}
-            aria-label={t.settings}
-            onClick={() => setSettings({})}
-          >
-            <Settings2 className="size-3.5" aria-hidden />
-          </Button>
         </div>
 
         {jqlDraft !== null ? (
@@ -572,6 +563,7 @@ function Page({
           projectKey={projectKey}
           query={searchQuery}
           refreshKey={refresh}
+          onLoading={setBoardLoading}
           onOpen={(key) => setDetail({ siteId, key })}
           onStart={(key) => setStart({ siteId, key })}
           onTransition={openTransition}
