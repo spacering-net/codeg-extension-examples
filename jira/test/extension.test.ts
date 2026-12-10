@@ -407,9 +407,14 @@ describe("the page", () => {
       startNow: true,
       note: "Look at the OAuth flow first.",
       transitionOnStart: false,
+      // What a page before 0.2.4 sent: the folder's task settings decide now.
+      agent: "codex",
+      model: "gpt-x",
+      baseBranch: "release",
     })
 
     expect(preview).toMatchObject({ branchHint: "WEB-1-fix-the-login-redirect", folderId: "f1", mode: "fix" })
+    expect(preview).not.toHaveProperty("agents")
     expectWrapped(preview.issueContent, SUMMARY)
     const [created] = w.tasks.created
     expect(created).toMatchObject({
@@ -419,6 +424,7 @@ describe("the page", () => {
       branchHint: preview.branchHint,
       deliverable: "report",
     })
+    for (const field of ["agent", "model", "baseBranch"]) expect(created).not.toHaveProperty(field)
     expect(created?.prompt).toContain("Note from the user:\nLook at the OAuth flow first.")
     expect(created?.prompt).not.toContain("Start every commit message")
     expectWrapped(created?.prompt ?? "", SUMMARY)

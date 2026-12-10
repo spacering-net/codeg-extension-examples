@@ -69,8 +69,6 @@ export interface ProjectConfig {
   /** Candidate workspace folders, the first is preselected. */
   folderIds: string[]
   mode: HandlingMode
-  /** `null`: the folder's own default. */
-  agent: string | null
   workflow: WorkflowMapping
   branchMode: BranchMode
 }
@@ -251,12 +249,6 @@ export interface FolderOption {
   gitBranch: string | null
 }
 
-export interface AgentOption {
-  agent: string
-  name: string
-  models: NamedRef[]
-}
-
 // ---------------------------------------------------------------------------
 // Writebacks
 // ---------------------------------------------------------------------------
@@ -387,9 +379,6 @@ export interface StartPreview {
   folders: FolderOption[]
   /** Preselected: the project's first folder that is open. */
   folderId: string | null
-  agents: AgentOption[]
-  /** The project's default agent; `null` = the folder's. */
-  agent: string | null
   branchMode: BranchMode
   /** What `start` will pass as the branch hint (Codeg adds a suffix). */
   branchHint: string
@@ -409,9 +398,6 @@ export interface StartInput {
   mode: HandlingMode
   /** The user's own note (not wrapped). */
   note?: string
-  agent?: string | null
-  model?: string | null
-  baseBranch?: string | null
   /** Queue it right away (`tasks/start`); otherwise it stays in to-do. */
   startNow: boolean
   /** Apply the start status mapping when it starts (default `true`). */
@@ -583,10 +569,10 @@ export interface PageRequests {
     input: { global: GlobalConfig }
     output: { global: GlobalConfig }
   }
-  /** The open folders and the agents, for the project settings. */
+  /** The open folders, for the project settings. */
   "settings.options": {
     input: Record<string, never>
-    output: { folders: FolderOption[]; agents: AgentOption[] }
+    output: { folders: FolderOption[] }
   }
   "settings.jiraProjects": {
     input: { siteId: string }

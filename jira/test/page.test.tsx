@@ -336,6 +336,8 @@ describe("Jira page", () => {
     render(<App host={host} />)
     // The board, without a click.
     await findElement('[data-column="To Do"] [data-issue="WEB-1"]')
+    // A column with no issue says so.
+    expect(document.querySelector('[data-column="Done"]')?.textContent).toContain(t.emptyColumn("Done"))
     expect(request.mock.calls.some(([name]) => name === "setLayout")).toBe(false)
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: t.list }))
@@ -512,8 +514,6 @@ describe("start dialog", () => {
     mode: "fix",
     folders: [{ id: "f1", name: "acme-web", path: "/work/acme-web", gitBranch: "main" }],
     folderId: "f1",
-    agents: [{ agent: "claude-code", name: "Claude Code", models: [] }],
-    agent: null,
     branchMode: "words",
     branchHint: "web-2-login-redirect",
     startStatus: "In Progress",
@@ -542,6 +542,10 @@ describe("start dialog", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: t.createAnyway }))
     expect(screen.getByTestId("branch-hint").textContent).toBe("web-2-login-redirect")
+    // Agent, model and base branch are the folder's task settings: nothing to pick.
+    expect(screen.getByText(t.folderTaskSettings)).toBeTruthy()
+    expect(document.querySelector("#start-base")).toBeNull()
+    expect(screen.getAllByRole("combobox")).toHaveLength(1)
     fireEvent.click(screen.getByRole("button", { name: t.createAndStart }))
 
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith(created))

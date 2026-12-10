@@ -249,22 +249,30 @@ export function BoardView({
                   {cards.length}
                 </span>
               </header>
-              <div className="flex min-h-24 flex-col gap-2 overflow-y-auto">
-                {cards.map((issue) => (
-                  <BoardCard
-                    key={issue.key}
-                    issue={issue}
-                    onOpen={() => onOpen(issue.key)}
-                    onStart={() => onStart(issue.key)}
-                    onDragStart={() => {
-                      dragged.current = { scope, key: issue.key }
-                    }}
-                    onDragEnd={() => {
-                      dragged.current = null
-                    }}
-                  />
-                ))}
-              </div>
+              {cards.length === 0 ? (
+                // As an empty column of Codeg's own board: a dashed box the
+                // column's height, saying so.
+                <div className="flex min-h-24 flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-muted-foreground/30 bg-muted/20 p-4 text-center">
+                  <p className="text-xs text-muted-foreground">{t.emptyColumn(column.name)}</p>
+                </div>
+              ) : (
+                <div className="flex min-h-24 flex-col gap-2 overflow-y-auto">
+                  {cards.map((issue) => (
+                    <BoardCard
+                      key={issue.key}
+                      issue={issue}
+                      onOpen={() => onOpen(issue.key)}
+                      onStart={() => onStart(issue.key)}
+                      onDragStart={() => {
+                        dragged.current = { scope, key: issue.key }
+                      }}
+                      onDragEnd={() => {
+                        dragged.current = null
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
           )
         })}

@@ -1,6 +1,6 @@
 {
   "name": "codeg-extension-examples",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Official example extensions for Codeg",
   "license": "MIT",

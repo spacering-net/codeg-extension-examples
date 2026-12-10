@@ -21,7 +21,6 @@ export const CAPABILITIES: Capability[] = [
   "tasks:write",
   "events:task",
   "folders:read",
-  "agents:read",
   "hooks:prompt",
   "notify",
 ]
@@ -369,7 +368,6 @@ export function project(siteId: string, projectKey: string, change: Partial<Proj
     projectKey,
     folderIds: ["f1"],
     mode: "fix",
-    agent: null,
     workflow: { start: { kind: "none" }, review: { kind: "none" }, done: { kind: "none" } },
     branchMode: "words",
     ...change,
@@ -410,9 +408,6 @@ export async function loadJira(options: LoadOptions = {}): Promise<TestHost> {
       { id: "f1", name: "web", path: "/src/web", lastOpenedAt: 1 },
       { id: "f2", name: "app", path: "/src/app", lastOpenedAt: 1 },
     ],
-  })
-  host.mock("agents/list", {
-    agents: [{ agent: "claude_code", name: "Claude Code", available: true, enabled: true, models: [] }],
   })
   await host.load(jira)
   // Let the activation's import and reconciliation run.

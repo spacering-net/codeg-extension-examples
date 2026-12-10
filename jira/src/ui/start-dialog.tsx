@@ -1,9 +1,9 @@
 // "Start work" (prototype C): turns an issue into a Codeg board task. The
-// process prefills it (`startPreview`: folders, the agent, the branch hint,
+// process prefills it (`startPreview`: folders, the branch hint,
 // the start status, the writeback default, tasks already working on the
 // issue) and creates it (`start`). An issue with an active task asks first.
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import {
   Button,
   Collapsible,
@@ -15,7 +15,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
   Label,
   RadioGroup,
   RadioGroupItem,
@@ -39,8 +38,6 @@ import type { HandlingMode, ProjectConfig, StartInput, StartPreview, TaskBrief }
 import { ErrorLine, ErrorState, errorText, useEnv, useLoad } from "./common.js"
 
 const MODES: readonly HandlingMode[] = ["fix", "plan", "analyze"]
-/** A Select's value for "the folder's / agent's default" (Radix needs one). */
-const DEFAULT = "__default"
 
 export function StartDialog({
   siteId,
@@ -183,9 +180,6 @@ function StartForm({
   const [note, setNote] = useState("")
   const [noteTab, setNoteTab] = useState<"edit" | "preview">("edit")
   const [folderId, setFolderId] = useState<string | null>(preview.folderId)
-  const [baseBranch, setBaseBranch] = useState("")
-  const [agent, setAgent] = useState<string | null>(preview.agent)
-  const [model, setModel] = useState<string | null>(null)
   const [transitionOnStart, setTransitionOnStart] = useState(true)
   const [writeback, setWriteback] = useState(preview.writeback)
   const [busy, setBusy] = useState(false)
@@ -195,11 +189,7 @@ function StartForm({
   // a new request. ("Create and start" after "Create" is the same form.)
   const submission = useRef<{ form: string; id: string } | null>(null)
 
-  // A model belongs to an agent.
-  useEffect(() => setModel(null), [agent])
-
   const folder = preview.folders.find((f) => f.id === folderId) ?? null
-  const agentOption = preview.agents.find((a) => a.agent === agent)
   const project = projects.find(
     (p) => p.siteId === siteId && p.projectKey === preview.issue.projectKey
   )
@@ -217,9 +207,6 @@ function StartForm({
       mode,
       writeback,
       ...(note.trim() === "" ? {} : { note }),
-      ...(agent === null ? {} : { agent }),
-      ...(model === null ? {} : { model }),
-      ...(baseBranch.trim() === "" ? {} : { baseBranch: baseBranch.trim() }),
       ...(preview.startStatus === null ? {} : { transitionOnStart }),
     }
     const formKey = JSON.stringify(form)
@@ -303,73 +290,22 @@ function StartForm({
           {preview.folders.length === 0 ? (
             <p className="text-xs text-destructive">{t.noFolders}</p>
           ) : null}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1.5">
-              <Label className="text-xs text-muted-foreground">{t.folder}</Label>
-              <Select value={folderId ?? ""} onValueChange={(value) => setFolderId(value)}>
-                <SelectTrigger className="w-full" aria-label={t.folder}>
-                  <SelectValue placeholder={t.chooseFolder} />
-                </SelectTrigger>
-                <SelectContent>
-                  {preview.folders.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      <Folder className="size-3.5" aria-hidden />
-                      {option.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="start-base" className="text-xs text-muted-foreground">
-                {t.baseBranch}
-              </Label>
-              <Input
-                id="start-base"
-                value={baseBranch}
-                placeholder={t.baseBranchCurrent(folder?.gitBranch ?? null)}
-                onChange={(event) => setBaseBranch(event.target.value)}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label className="text-xs text-muted-foreground">{t.agent}</Label>
-              <Select
-                value={agent ?? DEFAULT}
-                onValueChange={(value) => setAgent(value === DEFAULT ? null : value)}
-              >
-                <SelectTrigger className="w-full" aria-label={t.agent}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT}>{t.agentFolderDefault}</SelectItem>
-                  {preview.agents.map((option) => (
-                    <SelectItem key={option.agent} value={option.agent}>
-                      {option.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label className="text-xs text-muted-foreground">{t.model}</Label>
-              <Select
-                value={model ?? DEFAULT}
-                disabled={agentOption === undefined || agentOption.models.length === 0}
-                onValueChange={(value) => setModel(value === DEFAULT ? null : value)}
-              >
-                <SelectTrigger className="w-full" aria-label={t.model}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT}>{t.modelDefault}</SelectItem>
-                  {(agentOption?.models ?? []).map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="grid gap-1.5">
+            <Label className="text-xs text-muted-foreground">{t.folder}</Label>
+            <Select value={folderId ?? ""} onValueChange={(value) => setFolderId(value)}>
+              <SelectTrigger className="w-full" aria-label={t.folder}>
+                <SelectValue placeholder={t.chooseFolder} />
+              </SelectTrigger>
+              <SelectContent>
+                {preview.folders.map((option) => (
+                  <SelectItem key={option.id} value={option.id}>
+                    <Folder className="size-3.5" aria-hidden />
+                    {option.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-2xs text-muted-foreground">{t.folderTaskSettings}</p>
           </div>
           {mapped && folder !== null ? (
             <p className="text-2xs text-muted-foreground">

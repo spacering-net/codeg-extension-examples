@@ -49,7 +49,7 @@ What it demonstrates:
 | `src/ui/app.tsx`                          | the page: toolbar (site and space, views and Jira filters, list or board, search, quick filters, status and type, JQL, sort), header actions, launch actions |
 | `src/ui/issue-list.tsx`, `board.tsx`      | the list (rows, cursor pager) and the board (columns from the Jira board, drag to transition) |
 | `src/ui/issue-detail.tsx`                 | the issue drawer: fields (status, assignee, priority, labels), description and attachments, comments, links |
-| `src/ui/start-dialog.tsx`                 | "start work": mode, note, folder, base branch, agent and model, branch name, status and writeback switches |
+| `src/ui/start-dialog.tsx`                 | "start work": mode, note, folder, branch name, status and writeback switches (agent and model are the folder's task settings; the base branch is what the folder has checked out) |
 | `src/ui/transition-dialog.tsx`            | choosing a transition and filling in its required fields                                 |
 | `src/ui/writebacks.tsx`                   | the writeback queue: edit, publish or drop drafts and status changes                     |
 | `src/ui/settings.tsx`                     | settings: sites and tokens, spaces, workflow, branch names, writeback, prompts            |

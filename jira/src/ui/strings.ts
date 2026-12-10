@@ -126,6 +126,7 @@ const en = {
   boardHint:
     "Columns and their statuses come from the Jira board · drop a card in another column to move it with one of its transitions",
   noBoards: "This space has no Jira board.",
+  emptyColumn: (column: string) => `Nothing in ${column}`,
   moveTitle: (key: string, column: string) => `Move ${key} to “${column}”`,
   moveChoose: (count: number) =>
     `${count} transitions lead into this column; choose one:`,
@@ -209,15 +210,8 @@ const en = {
   folder: "Folder",
   chooseFolder: "Choose a folder",
   noFolders: "No workspace folder is open. Open one in Codeg first.",
-  baseBranch: "Base branch",
-  baseBranchCurrent: (branch: string | null) =>
-    branch === null
-      ? "The folder's current branch"
-      : `${branch} (the folder's current)`,
-  agent: "Agent",
-  agentFolderDefault: "The folder's default",
-  model: "Model",
-  modelDefault: "Default",
+  folderTaskSettings:
+    "The agent and model are the folder's task settings, as for any task on the board; the work starts from the branch the folder has checked out when the task starts.",
   mappedFrom: (project: string, folder: string) =>
     `Preselected from Settings › Spaces: ${project} → ${folder}`,
   branch: "Branch",
@@ -328,7 +322,6 @@ const en = {
   projectColumn: "Space · issue key",
   foldersColumn: "Folders",
   modeColumn: "Default handling",
-  agentColumn: "Default agent",
   chooseLater: "Choose when starting",
   addProject: "Add a space",
   noProjects: "No space yet: add the Jira spaces you work on.",
@@ -337,7 +330,7 @@ const en = {
   projectRemoved: (key: string) => `${key} removed from the list`,
   missingInJira: "Not found in Jira",
   projectsNote:
-    "Starting work looks up the folder by the issue key's space; with several folders, or none, you choose in the start dialog. Without a default agent the folder's own default is used.",
+    "Starting work looks up the folder by the issue key's space; with several folders, or none, you choose in the start dialog. The agent and model are the folder's task settings.",
   project: "Space",
   wf: {
     start: "When work starts",
@@ -476,6 +469,7 @@ const zhCN: Strings = {
   boardHint:
     "列和状态映射取自 Jira 看板配置 · 拖到别的列时按这条 issue 当前可用的流转改状态",
   noBoards: "这个空间没有 Jira 看板。",
+  emptyColumn: (column) => `暂无${column}的 issue`,
   moveTitle: (key, column) => `把 ${key} 移到「${column}」`,
   moveChoose: (count) => `这一列有 ${count} 个可用流转，选一个：`,
   noTransition: (key, column) => `${key} 当前状态没有到「${column}」的流转。`,
@@ -550,13 +544,7 @@ const zhCN: Strings = {
   folder: "文件夹",
   chooseFolder: "选择文件夹",
   noFolders: "没有打开的工作区文件夹，请先在 Codeg 里打开一个。",
-  baseBranch: "基准分支",
-  baseBranchCurrent: (branch) =>
-    branch === null ? "文件夹当前分支" : `${branch}（文件夹当前分支）`,
-  agent: "Agent",
-  agentFolderDefault: "跟随文件夹",
-  model: "模型",
-  modelDefault: "默认",
+  folderTaskSettings: "智能体和模型按这个文件夹的任务设置，和看板上的其他任务一样；任务开始时从文件夹当前所在的分支开工。",
   mappedFrom: (project, folder) =>
     `按 设置 › 空间 的映射预选：${project} → ${folder}`,
   branch: "分支名",
@@ -659,7 +647,6 @@ const zhCN: Strings = {
   projectColumn: "空间 · issue key",
   foldersColumn: "默认仓库文件夹",
   modeColumn: "默认处理方式",
-  agentColumn: "默认 agent",
   chooseLater: "处理时再选",
   addProject: "添加空间",
   noProjects: "还没有空间：添加你要处理的 Jira 空间。",
@@ -668,7 +655,7 @@ const zhCN: Strings = {
   projectRemoved: (key) => `已从列表移除 ${key}`,
   missingInJira: "Jira 上找不到",
   projectsNote:
-    "开始处理时按 issue key 前缀找文件夹；一个空间映射了多个文件夹，或还没映射时，在开始对话框里再选。没设默认 agent 时用文件夹自己的默认。",
+    "开始处理时按 issue key 前缀找文件夹；一个空间映射了多个文件夹，或还没映射时，在开始对话框里再选。智能体和模型按文件夹的任务设置。",
   project: "空间",
   wf: {
     start: "开始处理时",

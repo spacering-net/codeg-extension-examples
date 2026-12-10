@@ -14,6 +14,12 @@
       },
       "versions": [
         {
+          "version": "0.2.4",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/jira/dist#dist-v0.2.4"
+          }
+        },
+        {
           "version": "0.2.3",
           "source": {
             "github": "spacering-net/codeg-extension-examples/jira/dist#dist-v0.2.3"

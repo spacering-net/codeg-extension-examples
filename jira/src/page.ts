@@ -24,7 +24,6 @@ import {
 import { MODE_DELIVERABLE, issueEnvelope, taskPrompt } from "./prompts.js"
 import {
   PAGE_PANEL,
-  type AgentOption,
   type BootstrapResult,
   type BranchMode,
   type FolderOption,
@@ -202,16 +201,11 @@ function readProject(value: unknown): ProjectConfig {
   const projectKey = reqString(input, "projectKey").toUpperCase()
   if (!PROJECT_KEY.test(projectKey)) throw invalid("`projectKey` must be a Jira project key like WEB")
   const workflow = asInput(input.workflow)
-  const agent = input.agent
-  if (agent !== null && agent !== undefined && typeof agent !== "string") {
-    throw invalid("`agent` must be an agent id or null")
-  }
   return {
     siteId: reqString(input, "siteId"),
     projectKey,
     folderIds: optStringArray(input, "folderIds") ?? [],
     mode: oneOf(MODES, input.mode ?? "fix", "mode"),
-    agent: typeof agent === "string" && agent !== "" ? agent : null,
     workflow: {
       start: readAction(workflow.start ?? { kind: "none" }, "workflow.start"),
       review: readAction(workflow.review ?? { kind: "none" }, "workflow.review"),
@@ -329,15 +323,6 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
         name: folder.alias || folder.name,
         path: folder.path,
         gitBranch: folder.gitBranch ?? null,
-      }))
-
-  const agents = async (): Promise<AgentOption[]> =>
-    (await codeg.agents.list()).agents
-      .filter((agent) => agent.available && agent.enabled)
-      .map((agent) => ({
-        agent: agent.agent,
-        name: agent.name,
-        models: agent.models.map((model) => ({ id: model.id, name: model.name })),
       }))
 
   const rows = async (siteId: string, issues: IssueSummary[]): Promise<IssueRow[]> => {
@@ -597,8 +582,6 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
             : oneOf(MODES, input.mode, "mode"),
         folders: candidates,
         folderId: mapped[0] ?? (candidates.length === 1 ? (candidates[0]?.id ?? null) : null),
-        agents: await agents(),
-        agent: project?.agent ?? null,
         branchMode,
         branchHint: branchHint(issue.key, issue.summary, branchMode),
         startStatus: start?.kind === "status" ? start.statusName : null,
@@ -626,16 +609,12 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
         client.browseUrl(key),
       ] as const)
       const note = optString(input, "note")
-      const agent = optString(input, "agent") || project?.agent || undefined
-      const model = optString(input, "model")
-      const baseBranch = optString(input, "baseBranch")
+      // The agent, model and base branch are the folder's task settings,
+      // as for any task created on the board.
       const params: CreateTaskParams = {
         folderId,
         title: cut(`${issue.key} ${issue.summary}`, TITLE_MAX),
         prompt: taskPrompt({ site, issue, mode, global, ...(note === undefined ? {} : { note }) }),
-        ...(agent === undefined ? {} : { agent }),
-        ...(model ? { model } : {}),
-        ...(baseBranch ? { baseBranch } : {}),
         source: { label: "Jira", key: issue.key, url },
         branchHint: branchHint(issue.key, issue.summary, project?.branchMode ?? "words"),
         deliverable: MODE_DELIVERABLE[mode],
@@ -832,8 +811,7 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
     },
 
     "settings.options": async () => {
-      const [folderList, agentList] = await Promise.all([folders(), agents()])
-      return { folders: folderList, agents: agentList }
+      return { folders: await folders() }
     },
 
     "settings.jiraProjects": async (input, signal) => ({

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "codeg.jira",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "codeg": ">=0.54.0",
   "api": 1,
   "title": {
@@ -12,7 +12,7 @@
     "en": "Jira Cloud and Data Center in Codeg: browse issues, hand one to an agent as a board task, keep its status in step, and review the comment written back. Plus the current issue beside the chat and issue tools for agents.",
     "zh-CN": "在 Codeg 里使用 Jira Cloud 和 Data Center：浏览 issue，一键交给智能体作为待办任务处理，同步状态，确认后回写评论；聊天旁显示当前 issue，并给智能体提供 issue 工具。"
   },
-  "icon": "kanban",
+  "icon": "ticket",
   "runtime": {
     "node": ">=20",
     "main": "dist/index.js"
@@ -22,7 +22,6 @@
     "tasks:write",
     "events:task",
     "folders:read",
-    "agents:read",
     "hooks:prompt",
     "notify"
   ],
@@ -315,7 +314,7 @@
           "en": "Jira Workbench",
           "zh-CN": "Jira 工作台"
         },
-        "icon": "kanban",
+        "icon": "ticket",
         "placements": [
           "page"
         ],

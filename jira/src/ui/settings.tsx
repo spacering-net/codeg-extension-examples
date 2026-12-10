@@ -87,7 +87,6 @@ const MODES: readonly HandlingMode[] = ["fix", "plan", "analyze"]
 const BRANCH_MODES: readonly BranchMode[] = ["words", "key", "pinyin"]
 const MOMENTS: readonly (keyof WorkflowMapping)[] = ["start", "review", "done"]
 const VARIABLES = ["{summary}", "{pr}", "{files}", "{branch}", "{agent}"]
-const DEFAULT_AGENT = "__default"
 
 const projectId = (project: { siteId: string; projectKey: string }) => `${project.siteId}|${project.projectKey}`
 
@@ -97,7 +96,6 @@ export function newProject(siteId: string, projectKey: string): ProjectConfig {
     projectKey,
     folderIds: [],
     mode: "fix",
-    agent: null,
     workflow: { start: { kind: "none" }, review: { kind: "none" }, done: { kind: "none" } },
     branchMode: "words",
   }
@@ -595,7 +593,6 @@ function SiteForm({
 
 interface Options {
   folders: { id: string; name: string }[]
-  agents: { agent: string; name: string }[]
 }
 
 function SiteSelect({
@@ -674,11 +671,10 @@ function ProjectsTab({
         <Note>{t.noProjects}</Note>
       ) : (
         <Group>
-          <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-2 bg-muted/30 px-3 py-1.5 text-2xs text-muted-foreground">
+          <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_2rem] items-center gap-2 bg-muted/30 px-3 py-1.5 text-2xs text-muted-foreground">
             <span>{t.projectColumn}</span>
             <span>{t.foldersColumn}</span>
             <span>{t.modeColumn}</span>
-            <span>{t.agentColumn}</span>
             <span />
           </div>
           {rows.map((project) => {
@@ -686,7 +682,7 @@ function ProjectsTab({
             return (
               <div
                 key={id}
-                className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-2 px-3 py-2"
+                className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_2rem] items-center gap-2 px-3 py-2"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="shrink-0 rounded-md bg-muted px-1.5 font-mono text-2xs">{project.projectKey}</span>
@@ -712,25 +708,6 @@ function ProjectsTab({
                     {MODES.map((mode) => (
                       <SelectItem key={mode} value={mode}>
                         {t.modes[mode]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={project.agent ?? DEFAULT_AGENT}
-                  onValueChange={(value) => onChange(id, { agent: value === DEFAULT_AGENT ? null : value })}
-                >
-                  <SelectTrigger size="sm" className="w-full" aria-label={t.agentColumn}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={DEFAULT_AGENT}>{t.agentFolderDefault}</SelectItem>
-                    {project.agent !== null && !(options?.agents ?? []).some((a) => a.agent === project.agent) ? (
-                      <SelectItem value={project.agent}>{project.agent}</SelectItem>
-                    ) : null}
-                    {(options?.agents ?? []).map((agent) => (
-                      <SelectItem key={agent.agent} value={agent.agent}>
-                        {agent.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
