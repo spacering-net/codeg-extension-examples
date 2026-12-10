@@ -1,8 +1,8 @@
 # Codeg extensions
 
-Official example extensions for [Codeg](https://codeg.ai), one per directory,
+Official example extensions for [Codeg](https://github.com/spacering-net/codeg), one per directory,
 plus the example index (`index.json`). Built with
-[`@spacering-net/codeg-extension`](https://www.npmjs.com/package/@spacering-net/codeg-extension).
+[`@spacering-net/codeg-extension`](https://github.com/spacering-net/codeg-extension-sdk).
 
 | Directory                          | Extension             | Shows                                                                                                   |
 | ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -73,10 +73,6 @@ changes nothing, and a ref moved by hand is only moved back with `--force`.
 | `pnpm run typecheck`                   | `tsc --noEmit`                                                                                                                 |
 | `pnpm test`                            | vitest (repository checks and each example's tests, iframe pages in jsdom; set `CODEG_CLI` to a codeg-cli binary to also validate the built packages) |
 | `pnpm run ci`                          | all three                                                                                                                      |
-
-`@spacering-net/codeg-extension` is installed from a local pack of the SDK
-(`../codeg-extension-sdk/.pack/codeg-extension-cp<n>.tgz`) until it is
-published to npm.
 
 ## License
 
