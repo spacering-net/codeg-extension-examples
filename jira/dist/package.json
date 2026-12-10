@@ -1,0 +1,16 @@
+{
+  "name": "@spacering-net/codeg-extension-jira",
+  "version": "0.2.3",
+  "description": "Jira Cloud and Data Center in Codeg: browse issues, hand one to an agent as a board task, keep its status in step, and review the comment written back. Plus the current issue beside the chat and issue tools for agents.",
+  "license": "MIT",
+  "keywords": [
+    "codeg",
+    "codeg-extension"
+  ],
+  "files": [
+    "README.md",
+    "codeg-extension.json",
+    "dist",
+    "ui"
+  ]
+}
