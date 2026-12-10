@@ -311,6 +311,20 @@ describe("a blank install", () => {
   })
 })
 
+describe("the page layout", () => {
+  it("is a list until another is picked, then the one picked last", async () => {
+    stubFetch()
+    const host = await loadJira()
+    expect(((await host.requestPanel("page", "bootstrap")) as BootstrapResult).layout).toBe("list")
+
+    await host.requestPanel("page", "setLayout", { layout: "board" })
+    expect(((await host.requestPanel("page", "bootstrap")) as BootstrapResult).layout).toBe("board")
+    // Anything else is a list.
+    await host.requestPanel("page", "setLayout", { layout: "grid" })
+    expect(((await host.requestPanel("page", "bootstrap")) as BootstrapResult).layout).toBe("list")
+  })
+})
+
 describe("tokens", () => {
   it("go into the secrets and never come back out", async () => {
     stubFetch(new FakeJira("https://beta.atlassian.net", "cloud").route)

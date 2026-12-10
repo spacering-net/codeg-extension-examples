@@ -90,6 +90,7 @@ const BOOT: BootstrapResult = {
   global: GLOBAL,
   views: [],
   writebackCount: 0,
+  layout: "list",
 }
 
 const TASK: TaskBrief = {
@@ -322,6 +323,23 @@ describe("Jira page", () => {
     const first = after.findIndex((params) => params.busy === true)
     expect(first).toBeGreaterThanOrEqual(0)
     expect(after.slice(first, -1).map((params) => params.busy)).not.toContain(false)
+  })
+
+  it("opens in the layout picked last and remembers a new pick", async () => {
+    const { host, request } = fakeHost({
+      bootstrap: () => ({ ...BOOT, layout: "board" }),
+      "settings.jiraProjects": () => ({ projects: [{ key: "WEB", name: "Web front end" }] }),
+      search: () => ({ issues: [issue("WEB-1")], total: 1, nextCursor: null, jql: "" }),
+      ...BOARD,
+      setLayout: () => ({}),
+    })
+    render(<App host={host} />)
+    // The board, without a click.
+    await findElement('[data-column="To Do"] [data-issue="WEB-1"]')
+    expect(request.mock.calls.some(([name]) => name === "setLayout")).toBe(false)
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: t.list }))
+    await waitFor(() => expect(request).toHaveBeenCalledWith("setLayout", { layout: "list" }))
   })
 
   it("moves a card on the board through the transition chooser", async () => {

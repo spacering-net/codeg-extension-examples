@@ -26,6 +26,7 @@ import type {
   FieldValues,
   GlobalConfig,
   HandlingMode,
+  PageLayout,
   ProjectConfig,
   SavedView,
   StatusWriteback,
@@ -78,6 +79,7 @@ const SITES = "sites"
 const PROJECTS = "projects"
 const GLOBAL = "global"
 const VIEWS = "views"
+const LAYOUT = "layout"
 export const WRITEBACK_PREFIX = "wb-"
 
 export const taskKey = (taskId: string) => `task-${taskId}`
@@ -200,6 +202,15 @@ export class Store {
   async saveGlobal(global: GlobalConfig): Promise<void> {
     await this.set(GLOBAL, global)
     this.globalCache = global
+  }
+
+  /** How the page shows issues: the one picked last, a list until then. */
+  async layout(): Promise<PageLayout> {
+    return (await this.get<unknown>(LAYOUT)) === "board" ? "board" : "list"
+  }
+
+  async saveLayout(layout: PageLayout): Promise<void> {
+    await this.set(LAYOUT, layout)
   }
 
   async views(): Promise<SavedView[]> {

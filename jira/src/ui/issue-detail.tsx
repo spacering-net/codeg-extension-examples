@@ -30,15 +30,18 @@ import {
 import { Markdown } from "@spacering-net/codeg-extension/ui/markdown"
 import {
   ArrowRight,
+  CalendarDays,
   Check,
   ChevronDown,
   CirclePlay,
+  Clock,
   ExternalLink,
   GitBranch,
   GitPullRequestArrow,
   Link2,
   ListTodo,
   MessagesSquare,
+  Minus,
   Paperclip,
   Plus,
   X,
@@ -165,7 +168,7 @@ function IssueDetail({
           {/* What the issue is; who and what it holds are the fields below. */}
           <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.6875rem] text-muted-foreground">
             <span className={cn("font-medium", STATUS_TEXT[issue.status.category])}>{issue.status.name}</span>
-            <span aria-hidden>·</span>
+            <MetaDot />
             <button
               type="button"
               title={t.copyKey}
@@ -174,8 +177,14 @@ function IssueDetail({
             >
               {issue.key}
             </button>
-            {issue.type !== null ? <span>· {issue.type.name}</span> : null}
-            <span title={shortDate(issue.updated, locale)}>· {t.updated(relativeTime(issue.updated, locale, t))}</span>
+            {issue.type !== null ? (
+              <>
+                <MetaDot />
+                <span>{issue.type.name}</span>
+              </>
+            ) : null}
+            <MetaDot />
+            <span title={shortDate(issue.updated, locale)}>{t.updated(relativeTime(issue.updated, locale, t))}</span>
           </div>
         </div>
       </div>
@@ -208,7 +217,12 @@ function IssueDetail({
       </Tabs>
 
       <div className="flex shrink-0 items-center gap-2 border-t border-border/60 px-5 py-3">
-        <Button variant="ghost" size="sm" onClick={() => host.openUrl(issue.url)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(ROW_ACTION, "-ms-3 text-muted-foreground hover:text-foreground")}
+          onClick={() => host.openUrl(issue.url)}
+        >
           <ExternalLink className="size-3.5" aria-hidden />
           {t.openInJira}
         </Button>
@@ -224,6 +238,15 @@ function IssueDetail({
         </div>
       </div>
     </div>
+  )
+}
+
+/** The separator of the header's line, the same space on both sides. */
+function MetaDot() {
+  return (
+    <span aria-hidden className="text-muted-foreground/60">
+      ·
+    </span>
   )
 }
 
@@ -299,10 +322,18 @@ function DetailsTab({
           </span>
         </Prop>
         <Prop label={t.fCreated}>
-          <span className={STATIC_VALUE}>{shortDate(issue.created, locale)}</span>
+          <span className={STATIC_VALUE}>
+            <Lead>
+              <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden />
+            </Lead>
+            {shortDate(issue.created, locale)}
+          </span>
         </Prop>
         <Prop label={t.fUpdated}>
           <span className={STATIC_VALUE} title={shortDate(issue.updated, locale)}>
+            <Lead>
+              <Clock className="size-3.5 text-muted-foreground" aria-hidden />
+            </Lead>
             {relativeTime(issue.updated, locale, t)}
           </span>
         </Prop>
@@ -341,13 +372,19 @@ const STATUS_TEXT: Record<Issue["status"]["category"], string> = {
 /**
  * A value that opens a menu: its text starts where a plain value's does
  * (`-ms-2` takes back the padding), the hover fills around it, and the
- * chevron shows on hover or while open.
+ * chevron shows on hover or while open. Every value leads with a `Lead`
+ * (an icon, a dot or an avatar in the same 20px slot), so the texts line up.
  */
 const VALUE =
-  "group/value -ms-2 inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] outline-none " +
+  "group/value -ms-2 inline-flex h-7 max-w-full min-w-0 items-center gap-2 rounded-lg px-2 text-[0.8125rem] outline-none " +
   "transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-muted"
 /** A value that cannot be changed here, on the same line as `VALUE`'s. */
-const STATIC_VALUE = "-ms-2 inline-flex h-7 min-w-0 items-center gap-1.5 px-2 text-[0.8125rem]"
+const STATIC_VALUE = "-ms-2 inline-flex h-7 min-w-0 items-center gap-2 px-2 text-[0.8125rem]"
+
+/** The 20px slot a value's icon, dot or avatar sits in. */
+function Lead({ children }: { children: ReactNode }) {
+  return <span className="flex size-5 shrink-0 items-center justify-center">{children}</span>
+}
 
 function ValueChevron() {
   return (
@@ -361,7 +398,7 @@ function ValueChevron() {
 function Prop({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="self-start pt-1.5 text-xs text-muted-foreground">{label}</dt>
+      <dt className="flex h-8 items-center self-start text-xs text-muted-foreground">{label}</dt>
       <dd className="flex min-h-8 min-w-0 flex-wrap items-center gap-1">{children}</dd>
     </>
   )
@@ -470,7 +507,9 @@ function StatusMenu({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger className={VALUE}>
-        <StatusDot status={issue.status} />
+        <Lead>
+          <StatusDot status={issue.status} />
+        </Lead>
         <span className="min-w-0 truncate">{issue.status.name}</span>
         <ValueChevron />
       </DropdownMenuTrigger>
@@ -584,13 +623,17 @@ function PriorityPicker({ siteId, issue, onChanged }: { siteId: string; issue: I
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger className={VALUE}>
+        <Lead>
+          {issue.priority === null ? (
+            <Minus className="size-3.5 text-muted-foreground" aria-hidden />
+          ) : (
+            <PriorityIcon priority={issue.priority} />
+          )}
+        </Lead>
         {issue.priority === null ? (
           <span className="text-muted-foreground">{t.noPriority}</span>
         ) : (
-          <>
-            <PriorityIcon priority={issue.priority} />
-            <span className="min-w-0 truncate">{issue.priority.name}</span>
-          </>
+          <span className="min-w-0 truncate">{issue.priority.name}</span>
         )}
         <ValueChevron />
       </DropdownMenuTrigger>
@@ -657,10 +700,16 @@ function LabelEditor({ siteId, issue, onChanged }: { siteId: string; issue: Issu
           className={cn(
             VALUE,
             "text-muted-foreground hover:text-foreground",
-            issue.labels.length > 0 && "ms-0 h-6 px-1.5 text-xs"
+            issue.labels.length > 0 && "ms-0 h-6 gap-1 px-1.5 text-xs"
           )}
         >
-          <Plus className="size-3.5" aria-hidden />
+          {issue.labels.length > 0 ? (
+            <Plus className="size-3.5" aria-hidden />
+          ) : (
+            <Lead>
+              <Plus className="size-3.5" aria-hidden />
+            </Lead>
+          )}
           {t.addLabel}
         </button>
       ) : (

@@ -64,9 +64,9 @@ const en = {
   taskStatus: (status: TaskStatus) => enTaskStatus[status],
 
   // The toolbar.
-  allProjects: "All projects",
-  manageSites: "Manage sites and projects…",
-  openProject: "Open the project in Jira",
+  allProjects: "All spaces",
+  manageSites: "Manage sites and spaces…",
+  openProject: "Open the space in Jira",
   views: "Views",
   savedViews: "My saved views",
   jiraFilters: "Jira favourite filters",
@@ -114,7 +114,7 @@ const en = {
     "Add a site and its token, and the issues are listed here: browse by quick filters, JQL or Jira's favourite filters, hand one to an agent, and review the comment and status written back when it is done. Jira Cloud and Server / Data Center.",
   connect: "Connect Jira",
   noResults: "No issues match.",
-  pickProjectForBoard: "Choose a project to see its board.",
+  pickProjectForBoard: "Choose a space to see its board.",
 
   // A row.
   reportedBy: (name: string) => `${name} reported`,
@@ -125,7 +125,7 @@ const en = {
   // The board.
   boardHint:
     "Columns and their statuses come from the Jira board · drop a card in another column to move it with one of its transitions",
-  noBoards: "This project has no Jira board.",
+  noBoards: "This space has no Jira board.",
   moveTitle: (key: string, column: string) => `Move ${key} to “${column}”`,
   moveChoose: (count: number) =>
     `${count} transitions lead into this column; choose one:`,
@@ -219,14 +219,14 @@ const en = {
   model: "Model",
   modelDefault: "Default",
   mappedFrom: (project: string, folder: string) =>
-    `Preselected from Settings › Projects: ${project} → ${folder}`,
+    `Preselected from Settings › Spaces: ${project} → ${folder}`,
   branch: "Branch",
   branchHint:
-    "From the project's branch naming; Codeg adds a 6-character suffix. With the issue key in it, Jira's Development panel links the branch.",
+    "From the space's branch naming; Codeg adds a 6-character suffix. With the issue key in it, Jira's Development panel links the branch.",
   transitionOnStart: (status: string) =>
     `Move the Jira status to “${status}” when it starts`,
   transitionOnStartHint:
-    "Per the project's workflow: when the task starts running, not when it is created.",
+    "Per the space's workflow: when the task starts running, not when it is created.",
   writebackOnDone: "Write a comment back when done",
   writebackOnDoneHint:
     "When the task is done, the agent drafts a comment (with the PR link); it waits in Writebacks until you publish it.",
@@ -286,9 +286,9 @@ const en = {
   // Settings.
   settingsTitle: "Jira settings",
   settingsIntro:
-    "Sites, projects, workflow and writeback. Tokens are kept in the extension's secrets, never in settings files.",
+    "Sites, spaces, workflow and writeback. Tokens are kept in the extension's secrets, never in settings files.",
   tabConnection: "Connection",
-  tabProjects: "Projects",
+  tabProjects: "Spaces",
   tabWorkflow: "Workflow",
   tabBranch: "Branches",
   tabWriteback: "Writeback",
@@ -298,7 +298,7 @@ const en = {
   tokenSaved: "token saved",
   noToken: "no token",
   projectCount: (count: number) =>
-    `${count} project${count === 1 ? "" : "s"}`,
+    `${count} space${count === 1 ? "" : "s"}`,
   editing: "Editing",
   addSite: "Add site",
   cloud: "Jira Cloud",
@@ -323,22 +323,22 @@ const en = {
   saveSite: "Save site",
   deleteSiteTitle: (label: string) => `Delete ${label}?`,
   deleteSiteBody:
-    "Its projects, views and token are deleted too. Its writebacks can then only be dropped.",
+    "Its spaces, views and token are deleted too. Its writebacks can then only be dropped.",
   site: "Site",
-  projectColumn: "Project · issue key",
+  projectColumn: "Space · issue key",
   foldersColumn: "Folders",
   modeColumn: "Default handling",
   agentColumn: "Default agent",
   chooseLater: "Choose when starting",
-  addProject: "Add a project",
-  noProjects: "No project yet: add the Jira projects you work on.",
+  addProject: "Add a space",
+  noProjects: "No space yet: add the Jira spaces you work on.",
   removeProject: (key: string) => `Remove ${key}`,
   removeMissingProject: (key: string) => `Remove ${key} from the list`,
   projectRemoved: (key: string) => `${key} removed from the list`,
   missingInJira: "Not found in Jira",
   projectsNote:
-    "Starting work looks up the folder by the issue key's project; with several folders, or none, you choose in the start dialog. Without a default agent the folder's own default is used.",
-  project: "Project",
+    "Starting work looks up the folder by the issue key's space; with several folders, or none, you choose in the start dialog. Without a default agent the folder's own default is used.",
+  project: "Space",
   wf: {
     start: "When work starts",
     review: "When it waits for review",
@@ -356,7 +356,7 @@ const en = {
     "Matched by status id, never by name. With no transition to the target status, several of them, or required fields, nothing changes: the issue shows “status not synced” and the change waits in Writebacks. The change when done is part of the completion comment you publish.",
   wfUnset: (key: string) =>
     `${key} has no workflow yet: all three are “No change”.`,
-  addProjectFirst: "Add a project first (Projects).",
+  addProjectFirst: "Add a space first (Spaces).",
   noSitesYet: "Add a site first (Connection).",
   branchNaming: "Branch name",
   branchNamingHint:
@@ -417,9 +417,9 @@ const zhCN: Strings = {
   taskChip: (status) => `任务${zhTaskStatus[status]}`,
   taskStatus: (status) => zhTaskStatus[status],
 
-  allProjects: "全部项目",
-  manageSites: "管理站点和项目…",
-  openProject: "在 Jira 中打开项目",
+  allProjects: "全部空间",
+  manageSites: "管理站点和空间…",
+  openProject: "在 Jira 中打开空间",
   views: "视图",
   savedViews: "我保存的视图",
   jiraFilters: "Jira 收藏筛选器",
@@ -466,7 +466,7 @@ const zhCN: Strings = {
     "填上站点地址和令牌后，这里会列出 issue：按快捷筛选、JQL 或 Jira 收藏的筛选器浏览，一键交给智能体处理，完成后确认回写评论和状态。支持 Jira Cloud 和 Server / Data Center。",
   connect: "连接 Jira",
   noResults: "没有符合条件的 issue。",
-  pickProjectForBoard: "选择一个项目来看它的看板。",
+  pickProjectForBoard: "选择一个空间来看它的看板。",
 
   reportedBy: (name) => `${name} 报告`,
   parentKey: (key) => `父任务 ${key}`,
@@ -475,7 +475,7 @@ const zhCN: Strings = {
 
   boardHint:
     "列和状态映射取自 Jira 看板配置 · 拖到别的列时按这条 issue 当前可用的流转改状态",
-  noBoards: "这个项目没有 Jira 看板。",
+  noBoards: "这个空间没有 Jira 看板。",
   moveTitle: (key, column) => `把 ${key} 移到「${column}」`,
   moveChoose: (count) => `这一列有 ${count} 个可用流转，选一个：`,
   noTransition: (key, column) => `${key} 当前状态没有到「${column}」的流转。`,
@@ -558,10 +558,10 @@ const zhCN: Strings = {
   model: "模型",
   modelDefault: "默认",
   mappedFrom: (project, folder) =>
-    `按 设置 › 项目 的映射预选：${project} → ${folder}`,
+    `按 设置 › 空间 的映射预选：${project} → ${folder}`,
   branch: "分支名",
   branchHint:
-    "按项目的分支名方式生成，Codeg 会再加 6 位随机后缀。分支带 issue key，Jira 的「开发」面板会自动关联。",
+    "按空间的分支名方式生成，Codeg 会再加 6 位随机后缀。分支带 issue key，Jira 的「开发」面板会自动关联。",
   transitionOnStart: (status) => `开始时把 Jira 状态改为「${status}」`,
   transitionOnStartHint: "按工作流映射：任务开始运行时（不是创建时）。",
   writebackOnDone: "完成后回写评论",
@@ -618,9 +618,9 @@ const zhCN: Strings = {
 
   settingsTitle: "Jira 设置",
   settingsIntro:
-    "站点、项目映射、工作流和回写。令牌保存在扩展的 secrets 里，不写入设置文件。",
+    "站点、空间映射、工作流和回写。令牌保存在扩展的 secrets 里，不写入设置文件。",
   tabConnection: "连接",
-  tabProjects: "项目",
+  tabProjects: "空间",
   tabWorkflow: "工作流",
   tabBranch: "分支与提交",
   tabWriteback: "回写",
@@ -629,7 +629,7 @@ const zhCN: Strings = {
   testing: "正在测试…",
   tokenSaved: "令牌已保存",
   noToken: "未保存令牌",
-  projectCount: (count) => `${count} 个项目`,
+  projectCount: (count) => `${count} 个空间`,
   editing: "正在编辑",
   addSite: "添加站点",
   cloud: "Jira Cloud",
@@ -654,22 +654,22 @@ const zhCN: Strings = {
   saveSite: "保存站点",
   deleteSiteTitle: (label) => `删除 ${label}？`,
   deleteSiteBody:
-    "它的项目配置、视图和令牌会一起删除；这个站点的待回写之后只能不发。",
+    "它的空间配置、视图和令牌会一起删除；这个站点的待回写之后只能不发。",
   site: "站点",
-  projectColumn: "项目 · issue key",
+  projectColumn: "空间 · issue key",
   foldersColumn: "默认仓库文件夹",
   modeColumn: "默认处理方式",
   agentColumn: "默认 agent",
   chooseLater: "处理时再选",
-  addProject: "添加项目",
-  noProjects: "还没有项目：添加你要处理的 Jira 项目。",
+  addProject: "添加空间",
+  noProjects: "还没有空间：添加你要处理的 Jira 空间。",
   removeProject: (key) => `移除 ${key}`,
   removeMissingProject: (key) => `从列表移除 ${key}`,
   projectRemoved: (key) => `已从列表移除 ${key}`,
   missingInJira: "Jira 上找不到",
   projectsNote:
-    "开始处理时按 issue key 前缀找文件夹；一个项目映射了多个文件夹，或还没映射时，在开始对话框里再选。没设默认 agent 时用文件夹自己的默认。",
-  project: "项目",
+    "开始处理时按 issue key 前缀找文件夹；一个空间映射了多个文件夹，或还没映射时，在开始对话框里再选。没设默认 agent 时用文件夹自己的默认。",
+  project: "空间",
   wf: {
     start: "开始处理时",
     review: "进入待验收时",
@@ -685,8 +685,8 @@ const zhCN: Strings = {
   wfStatuses: (project) => `改为 ${project} 的状态`,
   wfNote:
     "按状态 ID 匹配，不按名字猜。当前状态没有到目标状态的流转、有多个可选流转或有必填字段时不改，issue 上提示「状态未同步」，这次变更进「待回写」。完成时的状态变更随完成评论一起由你确认发布。",
-  wfUnset: (key) => `${key} 项目还没配置工作流：三个时点都是「不改」。`,
-  addProjectFirst: "先在「项目」里添加项目。",
+  wfUnset: (key) => `${key} 空间还没配置工作流：三个时点都是「不改」。`,
+  addProjectFirst: "先在「空间」里添加空间。",
   noSitesYet: "先在「连接」里添加站点。",
   branchNaming: "分支名",
   branchNamingHint:

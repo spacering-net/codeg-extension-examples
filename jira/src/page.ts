@@ -54,7 +54,7 @@ import {
   siteName,
   toCodegError,
 } from "./site.js"
-import { randomId, type Deps, type TaskRecord } from "./store.js"
+import { SerialQueue, randomId, type Deps, type TaskRecord } from "./store.js"
 import { isActive, taskBrief, tasksByIssue } from "./sync.js"
 import {
   MAX_COMMENT_CHARS,
@@ -274,6 +274,7 @@ type Handler<N extends PageRequestName> = (
 
 export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
   const { codeg, store, clients, queue } = deps
+  const layoutQueue = new SerialQueue()
 
   /** Runs `fn` with the site's client; Jira failures become readable errors. */
   const onSite = async <T>(
@@ -352,16 +353,29 @@ export function registerPage(deps: Deps, reconcile: () => Promise<void>): void {
     bootstrap: async (): Promise<BootstrapResult> => {
       // Opening the page also catches up on missed task events.
       void reconcile()
-      const sites = await store.sites()
-      return {
-        sites: await Promise.all(
-          sites.map(async (site) => siteInfo(site, (await store.token(site.id)) !== undefined))
-        ),
-        projects: await store.projects(),
-        global: await store.global(),
-        views: await store.views(),
-        writebackCount: await pendingCount(deps),
-      }
+      // Each read is a call to Codeg: all at once, not one after another.
+      const [sites, projects, global, views, writebackCount, layout] = await Promise.all([
+        store
+          .sites()
+          .then((list) =>
+            Promise.all(list.map(async (site) => siteInfo(site, (await store.token(site.id)) !== undefined)))
+          ),
+        store.projects(),
+        store.global(),
+        store.views(),
+        pendingCount(deps),
+        store.layout(),
+      ])
+      return { sites, projects, global, views, writebackCount, layout }
+    },
+
+    setLayout: async (input) => {
+      // A key of its own, written whole: not behind the queue's Jira writes,
+      // so a page opened right after reads it; its own queue keeps quick
+      // switches in the order they came.
+      const layout = input.layout === "board" ? "board" : "list"
+      await layoutQueue.run(() => store.saveLayout(layout))
+      return {}
     },
 
     search: async (input, signal) => {

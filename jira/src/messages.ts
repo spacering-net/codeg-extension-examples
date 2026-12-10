@@ -92,7 +92,7 @@ const en: Messages = {
   issueNotFound: (key) => `${key} does not exist, or the account cannot see it.`,
   jiraFailed: (site, detail) => `${site}: ${detail}`,
   projectMissing: (site, key) =>
-    `${site} has no project ${key}: it may have been deleted or renamed, or this account cannot see it.`,
+    `${site} has no space ${key}: it may have been deleted or renamed, or this account cannot see it.`,
   baseUrlFixed: "A site's address cannot change; add a new site instead.",
   duplicateBaseUrl: (url) => `A site with the address ${url} already exists.`,
   attached: (keys) => `Jira attached: ${keys.join(", ")}`,
@@ -111,7 +111,7 @@ const en: Messages = {
   notRepo: "This folder is not a git repository.",
   detached: "HEAD is detached; check out a branch named after an issue.",
   noKeyInBranch: (branch) =>
-    `The branch ${branch} names no issue of a configured Jira project (e.g. WEB-123-fix-login).`,
+    `The branch ${branch} names no issue of a configured Jira space (e.g. WEB-123-fix-login).`,
   chooseSiteTitle: "Several Jira sites",
   chooseSiteMessage: (key) => `${key} could be on more than one site. Choose one.`,
   siteLabel: "Site",
@@ -139,7 +139,7 @@ const zhCN: Messages = {
   unreachable: (site) => `无法连接 ${site}，请检查网络和站点地址。`,
   issueNotFound: (key) => `${key} 不存在，或账号没有权限查看。`,
   jiraFailed: (site, detail) => `${site}：${detail}`,
-  projectMissing: (site, key) => `${site} 上找不到项目 ${key}：可能已被删除、改了键，或这个账号看不到它。`,
+  projectMissing: (site, key) => `${site} 上找不到空间 ${key}：可能已被删除、改了键，或这个账号看不到它。`,
   baseUrlFixed: "站点地址建好后不能修改；要换地址请新建站点。",
   duplicateBaseUrl: (url) => `已经有地址为 ${url} 的站点。`,
   attached: (keys) => `已附加 Jira：${keys.join("、")}`,
@@ -157,7 +157,7 @@ const zhCN: Messages = {
   notRepo: "这个目录不是 git 仓库。",
   detached: "HEAD 处于分离状态；请检出以 issue 编号命名的分支。",
   noKeyInBranch: (branch) =>
-    `分支 ${branch} 的名字里没有已配置 Jira 项目的 issue 编号（例如 WEB-123-fix-login）。`,
+    `分支 ${branch} 的名字里没有已配置 Jira 空间的 issue 编号（例如 WEB-123-fix-login）。`,
   chooseSiteTitle: "多个 Jira 站点",
   chooseSiteMessage: (key) => `${key} 可能在多个站点上，请选择一个。`,
   siteLabel: "站点",

@@ -15,7 +15,7 @@ What it demonstrates:
   hears their clicks with `onAction` and sets the queue's count as a badge
   and refresh's spinner with `ui/setPageAction`.
 - **Task events** (`task.changed`) plus reconciliation keep the issue's status
-  in step with the task (start → review → done, per project mapping, checked
+  in step with the task (start → review → done, per space mapping, checked
   before every write); what cannot be done by itself, and every completion
   comment, waits in the writeback queue for the user to publish or drop.
 - **A declarative panel** "Jira" beside the chat (its spec is posted by the
@@ -46,13 +46,13 @@ What it demonstrates:
 | `src/envelope.ts`                         | the untrusted-data envelope (a port of Codeg's Forge envelope)                           |
 | `src/branch.ts`, `src/prompts.ts`         | branch hints (words / key / pinyin), the task prompt                                     |
 | `src/ui/page.html`, `page.tsx`, `page.css` | the page's frame: template, entry (connects, renders), Tailwind CSS v4 entry; built into one `ui/page.html` |
-| `src/ui/app.tsx`                          | the page: toolbar (site and project, views and Jira filters, list or board, search, quick filters, status and type, JQL, sort), header actions, launch actions |
+| `src/ui/app.tsx`                          | the page: toolbar (site and space, views and Jira filters, list or board, search, quick filters, status and type, JQL, sort), header actions, launch actions |
 | `src/ui/issue-list.tsx`, `board.tsx`      | the list (rows, cursor pager) and the board (columns from the Jira board, drag to transition) |
 | `src/ui/issue-detail.tsx`                 | the issue drawer: fields (status, assignee, priority, labels), description and attachments, comments, links |
 | `src/ui/start-dialog.tsx`                 | "start work": mode, note, folder, base branch, agent and model, branch name, status and writeback switches |
 | `src/ui/transition-dialog.tsx`            | choosing a transition and filling in its required fields                                 |
 | `src/ui/writebacks.tsx`                   | the writeback queue: edit, publish or drop drafts and status changes                     |
-| `src/ui/settings.tsx`                     | settings: sites and tokens, projects, workflow, branch names, writeback, prompts          |
+| `src/ui/settings.tsx`                     | settings: sites and tokens, spaces, workflow, branch names, writeback, prompts            |
 | `src/ui/host.ts`, `common.tsx`, `strings.ts` | the page's host interface (requests, window methods, toasts), shared pieces, English and Chinese texts |
 | `test/*.test.ts`                          | against `@spacering-net/codeg-extension/testing`, Jira and board tasks faked             |
 | `test/page.test.tsx`                      | the page in jsdom against a fake host                                                    |
@@ -65,10 +65,14 @@ Notes:
   guess a site when an issue key could be on more than one.
 - `prompt.before` waits at most 2 s for Jira (the hook's limit is 3 s); what
   is not there by then is skipped, and cached for the next prompt.
-- Sites, projects and everything else are configured on the page (its
+- Sites, spaces (Jira Cloud's name for projects; Data Center still calls
+  them projects) and everything else are configured on the page (its
   settings); the extension has no settings form of its own. A configured
-  project the site no longer has is named as such, with a way to take it off
-  the list.
+  space the site no longer has is named as such, with a way to take it off
+  the list. The page opens in the layout picked last (list or board).
+- Node's own `fetch` goes through Codeg's proxy only when the process has
+  `NODE_USE_ENV_PROXY=1` (Node 24, and 22.21 on), which Codeg sets for extension
+  processes when the proxy is an HTTP(S) one.
 - The page is React with the SDK's UI kit (`/ui`, `/ui/markdown`,
   `/ui/theme.css`; the font comes from Codeg), in Codeg's language
   (English or Chinese, following the frame's `locale`). It opens links, tasks and

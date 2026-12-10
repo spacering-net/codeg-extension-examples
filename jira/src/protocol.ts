@@ -341,12 +341,17 @@ export type PublishOutcome =
 // The requests
 // ---------------------------------------------------------------------------
 
+/** How the page shows issues. */
+export type PageLayout = "list" | "board"
+
 export interface BootstrapResult {
   sites: SiteInfo[]
   projects: ProjectConfig[]
   global: GlobalConfig
   views: SavedView[]
   writebackCount: number
+  /** The layout picked last. */
+  layout: PageLayout
 }
 
 export interface SearchInput extends SearchQuery {
@@ -441,6 +446,8 @@ export interface SiteInput {
 /** Each request of the Jira page: its input and its output. */
 export interface PageRequests {
   bootstrap: { input: Record<string, never>; output: BootstrapResult }
+  /** Remembers the layout for the next time the page opens. */
+  setLayout: { input: { layout: PageLayout }; output: Record<string, never> }
   search: { input: SearchInput; output: SearchResult }
   boards: {
     input: { siteId: string; projectKey: string }

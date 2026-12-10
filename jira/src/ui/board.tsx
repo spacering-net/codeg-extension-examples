@@ -238,7 +238,7 @@ export function BoardView({
                 if (card !== null && card.scope === scope) void move(card.key, column)
               }}
               className={cn(
-                "flex w-64 shrink-0 flex-col gap-2 rounded-2xl p-1 transition-colors",
+                "flex min-w-60 flex-1 basis-0 flex-col gap-2 rounded-2xl p-1 transition-colors",
                 target === column.name && "bg-muted/60 ring-1 ring-border"
               )}
             >
@@ -279,7 +279,7 @@ function BoardSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 gap-3 overflow-hidden p-4" aria-hidden>
       {cards.map((count, column) => (
-        <div key={column} className="flex w-64 shrink-0 flex-col gap-2 p-1">
+        <div key={column} className="flex min-w-60 flex-1 basis-0 flex-col gap-2 p-1">
           <div className="flex items-center gap-2 px-1 py-1">
             <Skeleton className="h-3.5 w-0.5 rounded-full" />
             <Skeleton className="h-3.5 w-20" />
@@ -344,11 +344,17 @@ function BoardCard({
       <div className="flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
         <span className="shrink-0 font-mono">{issue.key}</span>
         {issue.priority !== null ? (
-          <span className="inline-flex items-center">
-            · <PriorityIcon priority={issue.priority} />
-          </span>
+          <>
+            <span aria-hidden>·</span>
+            <PriorityIcon priority={issue.priority} />
+          </>
         ) : null}
-        {issue.labels[0] !== undefined ? <span className="min-w-0 truncate">· {issue.labels[0]}</span> : null}
+        {issue.labels[0] !== undefined ? (
+          <>
+            <span aria-hidden>·</span>
+            <span className="min-w-0 truncate">{issue.labels[0]}</span>
+          </>
+        ) : null}
       </div>
       {issue.statusUnsynced ? (
         <span className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-500/10 px-1.5 text-3xs leading-4 text-amber-700 dark:text-amber-400">

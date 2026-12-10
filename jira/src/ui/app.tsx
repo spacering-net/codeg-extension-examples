@@ -62,6 +62,7 @@ import type {
   BootstrapResult,
   NamedRef,
   PageLaunch,
+  PageLayout,
   QuickFilter,
   SavedView,
   SearchQuery,
@@ -199,7 +200,12 @@ function Page({
   const [projectKey, setProjectKey] = useState<string | null>(
     () => boot.projects.find((project) => project.siteId === siteId)?.projectKey ?? null
   )
-  const [view, setView] = useState<"list" | "board">("list")
+  const [view, setView] = useState<PageLayout>(boot.layout)
+  const pickView = (next: PageLayout) => {
+    setView(next)
+    // Remembered for the next time the page opens; nothing to say if not.
+    host.request("setLayout", { layout: next }).catch(() => undefined)
+  }
   const [query, setQuery] = useState<ListQuery>(DEFAULT_QUERY)
   const [textDraft, setTextDraft] = useState("")
   const [jqlDraft, setJqlDraft] = useState<string | null>(null)
@@ -428,7 +434,7 @@ function Page({
             onDelete={(id) => void deleteView(id)}
           />
           <span className="flex-1" />
-          <Tabs value={view} onValueChange={(value) => setView(value === "board" ? "board" : "list")}>
+          <Tabs value={view} onValueChange={(value) => pickView(value === "board" ? "board" : "list")}>
             <TabsList className="h-8">
               <TabsTrigger value="list" className="gap-1.5 px-3 text-[0.8125rem]">
                 <List className="size-3.5" aria-hidden />
