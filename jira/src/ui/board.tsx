@@ -330,6 +330,7 @@ function BoardCard({
     <div
       draggable
       data-issue={issue.key}
+      data-decor-part="card"
       onDragStart={(event) => {
         event.dataTransfer?.setData("text/plain", issue.key)
         onDragStart()

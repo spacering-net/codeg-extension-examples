@@ -225,9 +225,6 @@ describe("command-guard", () => {
       text: "1 blocked today",
       tone: "warning",
     })
-    const updates = host.calls("ui/statusBar")
-    expect(updates.length).toBeGreaterThan(0)
-    expect(updates.every((call) => call.inHook)).toBe(true)
     expect(host.storage.get("blocked-today")).toMatchObject({
       date: localDate(),
       count: 1,

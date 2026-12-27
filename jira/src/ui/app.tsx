@@ -167,7 +167,8 @@ export function App({ host }: { host: PageHost }) {
 
   return (
     <EnvProvider value={env}>
-      <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
+      {/* No background of its own: <body> has Codeg's, clear over a scene. */}
+      <div className="flex h-full min-h-0 flex-col text-foreground">
         {boot.data !== undefined ? (
           <Page boot={boot.data} reloadBoot={boot.reload} context={context} />
         ) : boot.error !== undefined ? (

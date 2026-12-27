@@ -734,6 +734,7 @@ function LabelEditor({ siteId, issue, onChanged }: { siteId: string; issue: Issu
             }}
             placeholder={t.labelPlaceholder}
             aria-label={t.labelPlaceholder}
+            data-decor-part="field"
             className="h-6 w-28 rounded-full border border-input bg-transparent px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         </form>

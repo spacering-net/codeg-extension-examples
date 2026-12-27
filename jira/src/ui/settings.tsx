@@ -250,7 +250,10 @@ export function SettingsDialog({
 /** A bordered group of rows. */
 function Group({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("divide-y divide-border/60 overflow-hidden rounded-2xl border border-border", className)}>
+    <div
+      data-decor-part="card"
+      className={cn("divide-y divide-border/60 overflow-hidden rounded-2xl border border-border", className)}
+    >
       {children}
     </div>
   )
@@ -762,7 +765,10 @@ function FolderPicker({
   const first = value[0]
   return (
     <Popover>
-      <PopoverTrigger className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded-4xl border border-input bg-input/30 px-3 text-sm hover:bg-input/50">
+      <PopoverTrigger
+        data-decor-part="field"
+        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded-4xl border border-input bg-input/30 px-3 text-sm hover:bg-input/50"
+      >
         <Folder className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <span className={cn("min-w-0 truncate", first === undefined && "text-muted-foreground")}>
           {first === undefined ? t.chooseLater : name(first)}
