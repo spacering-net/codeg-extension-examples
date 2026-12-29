@@ -1,0 +1,14 @@
+{
+  "name": "@spacering-net/codeg-extension-theme-dusk",
+  "version": "0.1.1",
+  "description": "A deep indigo theme for dark and light mode, with a matching terminal color scheme.",
+  "license": "MIT",
+  "keywords": [
+    "codeg",
+    "codeg-extension"
+  ],
+  "files": [
+    "README.md",
+    "codeg-extension.json"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@spacering-net/codeg-extension-theme-sample",
+  "version": "0.1.0",
+  "description": "The smallest theme with a scene and component looks.",
+  "license": "MIT",
+  "keywords": [
+    "codeg",
+    "codeg-extension"
+  ],
+  "files": [
+    "README.md",
+    "codeg-extension.json",
+    "drawings"
+  ]
+}
