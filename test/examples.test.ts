@@ -32,8 +32,15 @@ const examples = readdirSync(ROOT, { withFileTypes: true })
   .sort()
 
 describe("examples", () => {
-  it("are the four of the plan", () => {
-    expect(examples).toEqual(["command-guard", "jira", "sentry", "theme-dusk"])
+  it("are these", () => {
+    expect(examples).toEqual([
+      "command-guard",
+      "jira",
+      "sentry",
+      "theme-dusk",
+      "theme-sample",
+      "theme-winter",
+    ])
   })
 
   it("index.json lists every example with its manifest id and version", () => {

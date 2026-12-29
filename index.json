@@ -137,6 +137,42 @@
           }
         }
       ]
+    },
+    {
+      "id": "codeg.theme-winter",
+      "title": {
+        "en": "Winter Fairytale",
+        "zh-CN": "冰雪奇境"
+      },
+      "description": {
+        "en": "A fairytale winter: falling snow, an aurora and ice crystals behind the workspace, frost on its islands and snow on the message input, with ice on buttons, menus, switches and the rest. Light and dark, with a matching terminal color scheme.",
+        "zh-CN": "童话般的冬天：工作区背后有飘雪、极光和冰晶，岛屿边缘结霜，输入框上积雪，按钮、下拉框、开关等组件都覆着冰。浅色、深色都有，附带配套的终端配色。"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/theme-winter/dist#dist-v0.2.5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "codeg.theme-sample",
+      "title": {
+        "en": "Fireflies (sample)"
+      },
+      "description": {
+        "en": "The smallest theme with a scene and component looks."
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "source": {
+            "github": "spacering-net/codeg-extension-examples/theme-sample/dist#dist-v0.2.5"
+          }
+        }
+      ]
     }
   ]
 }

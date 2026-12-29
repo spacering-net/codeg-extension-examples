@@ -10,6 +10,8 @@ plus the example index (`index.json`). Built with
 | [`command-guard/`](command-guard/) | `codeg.command-guard` | `permission.request`, `hostTool.before`, status bar                                                     |
 | [`sentry/`](sentry/)               | `codeg.sentry`        | bundled MCP server, `session.open.before`, status bar, declarative panel                                |
 | [`theme-dusk/`](theme-dusk/)       | `codeg.theme-dusk`    | a purely declarative theme and terminal colors                                                          |
+| [`theme-sample/`](theme-sample/)   | `codeg.theme-sample`  | a small theme that dresses the whole interface (`decor`), with one drawing: a start for your own        |
+| [`theme-winter/`](theme-winter/)   | `codeg.theme-winter`  | everything a theme's `decor` can do: snow, ice, a new conversation page (Codeg 0.61.0 or later)         |
 
 Not covered by an example (see the docs for snippets): agent declarations,
 quick messages, automation templates.
@@ -19,8 +21,8 @@ Documentation lives in the Codeg docs, under "Extensions".
 ## Layout and build
 
 Each example directory holds its source: `codeg-extension.json`,
-`README.md`, static files (`panels/`, `media/`, `locales/`) and TypeScript
-under `src/`. `pnpm run build` (`scripts/build.mjs`) assembles each one into
+`README.md`, static files (`panels/`, `media/`, `locales/`, `drawings/`) and
+TypeScript under `src/`. `pnpm run build` (`scripts/build.mjs`) assembles each one into
 an **installable package in its own `dist/`**: the manifest, the static files,
 and what the manifest points at, built with esbuild:
 

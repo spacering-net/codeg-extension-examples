@@ -3,7 +3,7 @@
 //   node scripts/build.mjs [--strict] [example …]
 //
 // An example's source directory holds `codeg-extension.json`, `README.md`,
-// static files (`panels/`, `media/`, `locales/`) and TypeScript under
+// static files (`panels/`, `media/`, `locales/`, `drawings/`) and TypeScript under
 // `src/`. `<example>/dist/` becomes the package root Codeg installs (it holds
 // `codeg-extension.json`), so every path in the manifest is a path in
 // `dist/`. What is built is read from the manifest:
@@ -53,7 +53,7 @@ import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const STATIC_DIRS = ["panels", "media", "locales"]
+const STATIC_DIRS = ["panels", "media", "locales", "drawings"]
 const STATIC_FILES = ["codeg-extension.json", "README.md"]
 
 const args = process.argv.slice(2)
